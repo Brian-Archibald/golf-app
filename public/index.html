@@ -59,6 +59,21 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <div class="g"><label>Best driver speed, mph<input id="mph" inputmode="decimal"></label><label>Fairways out of 14<input id="fw" inputmode="numeric" placeholder="Trackman gate"></label></div><p style="margin-top:12px"><button class="go" id="saves">Save session</button></p><div id="speeds"></div></section>
 <section><h2>Wedge carries</h2><p>Average carry in yards from Trackman, five balls per box. Saves as you go.</p><table><thead><tr><th>Club<th>Hip high<th>Chest high<th>Full</tr></thead><tbody id="wm"></tbody></table></section>
 </div>
+<div id="v-swing" hidden>
+<style>#swpics{display:grid;gap:8px;margin:12px 0}#swpics figure{margin:0}.pic{position:relative;background:var(--soft);border-radius:8px;overflow:hidden}.pic img{display:block;width:100%;-webkit-touch-callout:none;user-select:none}.pic svg{position:absolute;inset:0;width:100%;height:100%}.pic p{padding:24px 12px}figcaption{font-size:14px;padding-top:6px}#swpos button{padding:0 11px}#swthumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#swthumbs img{width:100%;height:120px;object-fit:contain;background:var(--soft)}</style>
+<p id="swmsg" role="status"></p>
+<section><h2>Compare swings</h2><p class="m" id="swnone">No swings yet. Film one, get the position photos made, then add the swing file below.</p>
+<div id="swcmp" hidden><div class="g"><label>Before<select id="swa"></select></label><label>After<select id="swb"></select></label></div>
+<div class="pick" id="swpos" style="margin-top:12px"></div><h3 id="swname"></h3><div id="swpics"></div>
+<div class="row"><button id="swl">Line</button><button id="swc">Circle</button><button id="swu">Undo</button><button id="swstack"></button></div><p class="m" id="swtip" style="margin-top:8px"></p>
+<p class="m">Angles are measured from vertical. Only compare swings filmed from the same spot and height, or the angles will mislead you.</p></div></section>
+<section><h2>Add a swing</h2><label>Swing file<input id="swfile" type="file" accept=".json,application/json" style="padding-top:9px"></label>
+<details style="margin-top:14px"><summary style="min-height:44px;cursor:pointer;padding-top:10px">Or add photos yourself</summary>
+<div class="g"><label>Type<select id="swkind"><option value="full">Full swing<option value="chip">Chip</select></label><label>Angle<select id="swangle"><option>Face-on<option>Down the line</select></label><label>Club<input id="swclub" maxlength="30"></label><label>Date (blank is today)<input id="swdate" type="date"></label></div>
+<label style="margin-top:12px">Swing thought<input id="swthought" maxlength="120"></label><label style="margin-top:12px">Photos, up to 10<input id="swphotos" type="file" accept="image/*" multiple style="padding-top:9px"></label>
+<div id="swq" hidden><div id="swthumbs"></div><p class="m">Check that each photo has the right position. For a chip use P1 setup, P4 top, P7 impact and P8 just after.</p><button class="go" id="swsave">Save swing</button></div></details></section>
+<section><h2>Your swings</h2><p class="m">Photos stay on this phone and are not in your main backup. Save each swing file to Files to keep a copy.</p><div id="swlist"></div></section>
+</div>
 <div id="v-progress" hidden>
 <style>.k{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 64px;gap:6px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.k .n{font-size:24px;text-align:right}.k small{text-align:right}.bar{display:grid;grid-template-columns:96px 1fr 28px;gap:10px;align-items:center;padding:4px 0}.bar i{display:block;height:20px;background:var(--land);border-radius:4px;min-width:3px}</style>
 <section><h2>Handicap index</h2><div class="row"><label style="width:130px">New index<input id="idx" inputmode="decimal"></label><button class="go" id="savei" style="align-self:end">Save</button></div><div id="idxs" style="margin-top:12px"></div></section>
@@ -68,11 +83,11 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <section><h2>Trouble holes at home</h2><div id="th"></div></section>
 <section><h2>How bad chips happen</h2><div id="cp"></div><h3 style="margin-top:22px">Bad chips by hole at home</h3><div id="chh"></div></section>
 <section><h2>Trips and backup</h2><div class="g"><label>First Bandon day<input type="date" id="trip"></label></div><h3 style="margin-top:22px">Back up</h3><p class="m">Your data is only on this phone. Save a copy to Files or email it to yourself every couple of weeks.</p><p id="saved"></p><div class="row"><button class="go" id="share">Save backup</button><button id="copy">Copy backup</button></div>
-<h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div><p class="m" style="margin-top:22px">Version 5</p></section>
+<h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div><p class="m" style="margin-top:22px">Version 6</p></section>
 </div>
 </main>
-<style>nav{position:fixed;inset:auto 0 0;background:var(--sea);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav div{display:flex;max-width:900px;margin:auto}nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:18px 0;font-weight:600}nav a[aria-current]{background:#f6c62f;color:#10251f}#toast{position:fixed;left:16px;right:16px;bottom:76px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;z-index:6}#toast button{background:none;border:0;font-weight:600;text-decoration:underline}</style>
-<nav><div><a href="#today">Today</a><a href="#log">Log</a><a href="#practice">Practice</a><a href="#progress">Progress</a></div></nav>
+<style>nav{position:fixed;inset:auto 0 0;background:var(--sea);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav div{display:flex;max-width:900px;margin:auto}nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:18px 0;font-weight:600;font-size:15px}nav a[aria-current]{background:#f6c62f;color:#10251f}#toast{position:fixed;left:16px;right:16px;bottom:76px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;z-index:6}#toast button{background:none;border:0;font-weight:600;text-decoration:underline}</style>
+<nav><div><a href="#today">Today</a><a href="#log">Log</a><a href="#practice">Practice</a><a href="#swing">Swing</a><a href="#progress">Progress</a></div></nav>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 <script src="store.js"></script>
 <script>
@@ -179,7 +194,7 @@ function head(){const x=sorted('index')[0],n=x?+x.v:null,trip=set().trip,d=trip?
  $('ttl').textContent=n==null?'Road to single digits':n<10?`${f1(n)}, single digits`:`${f1(n)} now, ${(n-9.9).toFixed(1)} to go`;
  $('sub').textContent=d>0?`${d} days to Bandon`:ready?'Goal: 9.9 by the end of 2027':'Loading your numbers'}
 function all(){goals=set().goals||base;head();hero();today();practice();progress()}
-function route(){const v=['today','log','practice','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('nav a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==v;k===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}}
+function route(){const v=['today','log','practice','swing','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('nav a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==v;k===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 try{const d=JSON.parse(localStorage.getItem('draft'));if(d){F={...blank(),...d.F};edit=d.edit;fields.forEach((k,i)=>{if(d.v[i])$(k).value=d.v[i]})}}catch(e){}
 form();route();all();const ro=new ResizeObserver(hero);ro.observe($('hole'));
@@ -200,4 +215,5 @@ function restore(t){let d;try{d=JSON.parse(t.trim())}catch(e){return toast('That
  if(!ok)return toast('That is not a golf backup');try{store.restore(d)}catch(e){return say('The restore did not finish. Your phone may be out of space.')}$('paste').value='';toast('Backup restored')}
 $('rest').onclick=()=>restore($('paste').value);$('file').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
 }
-</script></body></html>
+</script>
+<script src="swing.js"></script></body></html>
