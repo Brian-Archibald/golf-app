@@ -3,7 +3,7 @@ const store = (() => {
   const listeners = {};
   const read = k => JSON.parse(localStorage.getItem('golf:' + k) || '{}');
   const emit = k => (listeners[k] || []).forEach(f => f());
-  const write = (k, all) => { localStorage.setItem('golf:' + k, JSON.stringify(all)); emit(k); };
+  const write = (k, all) => { localStorage.setItem('golf:' + k, JSON.stringify(all)); localStorage.setItem('golf-saved', String(Date.now())); emit(k); };
   return {
     collection: k => ({
       onSnapshot(cb, fail) {

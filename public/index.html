@@ -34,6 +34,7 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <style>.f{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.f input{width:28px;min-height:28px;height:28px;margin:2px 0 0;accent-color:var(--go)}.f .t{color:var(--mute);font-size:14px}.f b{font-weight:600}.f:has(:checked) b{text-decoration:line-through;color:var(--mute)}.split{display:flex;height:40px;border-radius:8px;overflow:hidden;margin:10px 0}.split div{display:flex;align-items:center;padding-left:10px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden}</style>
 <section><div class="row" style="justify-content:space-between"><h2 style="margin:0">This week's practice</h2><label class="row" style="font-size:16px">Hours <select id="hours" style="width:76px;margin:0"><option>1<option>2<option selected>3<option>4<option>5<option>6<option>8</select></label></div>
 <div class="split" id="split"></div><p class="m" id="why"></p><div id="plan"></div></section>
+<section id="remind" hidden><h3>Time for a backup</h3><p class="m" id="remt"></p><button class="go" id="share2">Save backup</button></section>
 <section><h2>On the course</h2><div id="rules"></div></section>
 </div>
 <div id="v-log" hidden>
@@ -62,7 +63,7 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <section><h2>Home and away</h2><div id="ha"></div></section>
 <section><h2>Trouble holes at home</h2><div id="th"></div></section>
 <section><h2>How bad chips happen</h2><div id="cp"></div></section>
-<section><h2>Trips and backup</h2><div class="g"><label>First Bandon day<input type="date" id="trip"></label></div><h3 style="margin-top:22px">Back up</h3><p class="m">Your data is only on this phone. Save a copy to Files or email it to yourself every few weeks.</p><div class="row"><button class="go" id="share">Save backup</button><button id="copy">Copy backup</button></div>
+<section><h2>Trips and backup</h2><div class="g"><label>First Bandon day<input type="date" id="trip"></label></div><h3 style="margin-top:22px">Back up</h3><p class="m">Your data is only on this phone. Save a copy to Files or email it to yourself every couple of weeks.</p><p id="saved"></p><div class="row"><button class="go" id="share">Save backup</button><button id="copy">Copy backup</button></div>
 <h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div></section>
 </div>
 </main>
@@ -156,7 +157,7 @@ function progress(){const rs=sorted('rounds'),l5=rs.slice(0,5),b=set().baseline|
  $('th').innerHTML=bars(h,'The holes where you make doubles will rank here.');$('cp').innerHTML=bars(c,'Your most common lie and miss will rank here.');
  if(document.activeElement!==$('trip'))$('trip').value=set().trip||'';
  $('rounds').innerHTML=rs.map(r=>`<div class="l"><span><b>${+r.score}</b> ${r.where==='home'?'home':E(r.course||'away')}, ${+r.holes} holes, ${val.dbl(r)} doubles<br><small>${nice(r.date)}${r.arc!=null&&+r.arc!==+r.score?`. Arccos says ${+r.arc}, so fix that round there.`:''}</small></span><span class="row" style="flex-wrap:nowrap"><button data-ed="${E(r.id)}">Edit</button><button data-del="${E(r.id)}">Delete</button></span></div>`).join('')||'<p class="m">No rounds yet. Your first one goes here.</p>'}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('Copied')}catch(e){toast('Copy was blocked here')}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));backed();toast('Copied. Paste it somewhere safe')}catch(e){toast('Copy was blocked here')}};
 /* hero: the land is the goal line */
 function hero(){goals=set().goals||base;const top=goals[0][1],k=113/(top-goals[3][1]);const s=$('hole'),W=s.clientWidth,H=230;if(!W)return;s.setAttribute('viewBox',`0 0 ${W} ${H}`);const p=Math.max(16,(W-868)/2),t0=+day(goals[0][0]),t1=+day(goals[3][0]);
  const X=d=>p+Math.max(0,Math.min(1,(+day(d)-t0)/(t1-t0)))*(W-2*p-56),Y=v=>Math.max(16,Math.min(H-20,58+(top-v)*k));
@@ -175,9 +176,16 @@ try{const d=JSON.parse(localStorage.getItem('draft'));if(d){F={...blank(),...d.F
 form();route();all();const ro=new ResizeObserver(hero);ro.observe($('hole'));
 db=store;for(const k in S)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(ready)all()},()=>say('Could not open your saved data. Close the app and open it again.'));ready=true;all();
 /* backup */
+const getT=k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},ago=864e5*14;
+const when=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function stamps(){const s=getT('golf-saved'),b=getT('golf-backup'),log=[...S.rounds,...S.tests,...S.speed],first=Math.min(...log.map(x=>x.at||Infinity));
+ $('saved').textContent=`Last change saved: ${s?when(s):'none yet'}. Last backup: ${b?when(b):'none yet'}.`;
+ $('remind').hidden=!(log.length&&(b?s>b&&Date.now()-b>ago:Date.now()-first>ago));$('remt').textContent=b?`Your last one was ${when(b)}, and you have logged more since.`:'You have not made one yet, and your data is only on this phone.'}
+const backed=()=>{try{localStorage.setItem('golf-backup',String(Date.now()))}catch(e){}stamps()};
+for(const k in S)store.collection(k).onSnapshot(stamps);document.addEventListener('visibilitychange',()=>{if(!document.hidden)stamps()});
 const dump=()=>JSON.stringify(S);
-$('share').onclick=async()=>{const n='golf-backup-'+iso()+'.json',f=new File([dump()],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
- const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click()};
+$('share').onclick=async()=>{const n='golf-backup-'+iso()+'.json',f=new File([dump()],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});backed();return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();backed()};$('share2').onclick=$('share').onclick;
 function restore(t){let d;try{d=JSON.parse(t.trim())}catch(e){return toast('That is not a complete backup')}
  const ok=d&&typeof d==='object'&&!Array.isArray(d)&&Object.keys(d).length&&Object.entries(d).every(([k,v])=>k in S&&Array.isArray(v)&&v.every(x=>x&&typeof x==='object'&&typeof x.id==='string'&&(k==='settings'||/^\d{4}-\d\d-\d\d$/.test(x.date))));
  if(!ok)return toast('That is not a golf backup');try{store.restore(d)}catch(e){return say('The restore did not finish. Your phone may be out of space.')}$('paste').value='';toast('Backup restored')}
