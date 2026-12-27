@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Road to single digits</title>
+<meta name="claude:search" content="A personal golf improvement app. The player logs a round in about a minute, gets a weekly practice plan weighted to where strokes are being lost, records wedge tests and swing speed, and follows a handicap index toward a goal. Looks like a links hole at sunset: gorse yellow sky, green land, dark sea. Also a golf tracker, practice planner or handicap log.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#f6c62f" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#17414a" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Golf">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a17);--ink:light-dark(#10251f,#eef4ea);--mute:light-dark(#4d615a,#a9bbb2);--line:light-dark(#d5ddd6,#2b3f38);--soft:light-dark(#f1f5ee,#152722);--sky:light-dark(#f6c62f,#17414a);--land:light-dark(#2f6b3f,#2c6440);--sea:light-dark(#0f4c5c,#0a2a34);--hot:light-dark(#c2321f,#ff8a70);--go:light-dark(#0f4c5c,#f6c62f);--goink:light-dark(#fff,#10251f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.n{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:36px}h2{font-size:28px;margin-bottom:12px}h3{font-size:21px;margin-bottom:8px}
+p{margin:0 0 10px}small,.m{color:var(--mute);font-size:14px}
+main,.in{max-width:900px;margin:auto;padding:0 16px}section{padding:26px 0;border-bottom:1px solid var(--line)}section:last-child{border:0}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+input,select{width:100%}button{cursor:pointer}button.go{background:var(--go);color:var(--goink);border:0;font-weight:600;padding:0 20px}
+button[aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:500}label>input,label>select{margin-top:4px;font-size:16px;font-weight:400}
+.g{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(min-width:640px){.g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>header{background:var(--sky)}header .in{padding-top:18px}header p{margin:4px 0 0}#hole{display:block;width:100%;height:230px}#hole text{font:600 14px Barlow,sans-serif}</style>
+<header><div class="in"><h1 id="ttl">Road to single digits</h1><p id="sub">Loading your numbers</p></div><svg id="hole" role="img" aria-label="Handicap index against the goal line"></svg></header>
+<p id="msg" class="in" role="status" style="padding-top:10px"></p>
+<main>
+<div id="v-today">
+<style>.f{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.f input{width:28px;min-height:28px;height:28px;margin:2px 0 0;accent-color:var(--go)}.f .t{color:var(--mute);font-size:14px}.f b{font-weight:600}.f:has(:checked) b{text-decoration:line-through;color:var(--mute)}.split{display:flex;height:40px;border-radius:8px;overflow:hidden;margin:10px 0}.split div{display:flex;align-items:center;padding-left:10px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden}</style>
+<section><div class="row" style="justify-content:space-between"><h2 style="margin:0">This week's practice</h2><label class="row" style="font-size:16px">Hours <select id="hours" style="width:76px;margin:0"><option>1<option>2<option selected>3<option>4<option>5<option>6<option>8</select></label></div>
+<div class="split" id="split"></div><p class="m" id="why"></p><div id="plan"></div></section>
+<section><h2>On the course</h2><div id="rules"></div></section>
+</div>
+<div id="v-log" hidden>
+<style>.st{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.st span{display:flex;align-items:center;gap:4px}.st output{width:34px;text-align:center;font:600 24px "Barlow Condensed",sans-serif}.st button{width:46px;padding:0;font-size:22px}.hs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.hs button{padding:0}.pick{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}</style>
+<section><h2 id="logt">Log a round</h2>
+<div class="g"><label>Score<input id="score" inputmode="numeric"></label><label>Holes<select id="holes"><option>18<option>9</select></label><label>Course<select id="where"><option value="home">Home course<option value="away">Away</select></label><label>Course name<input id="course" placeholder="Optional"></label><label>Date (blank is today)<input id="date" type="date"></label><label>Arccos score<input id="arc" inputmode="numeric" placeholder="Optional"></label></div>
+<h3 style="margin-top:22px">Tap each hole with a double or worse</h3><div class="hs" id="hs"></div>
+<h3 style="margin-top:22px">Count these</h3><div id="steps"></div>
+<h3 style="margin-top:22px">Bad chips and pitches</h3><p class="m">Pick the lie and club, then tap what happened. Each result tap adds one.</p>
+<div class="pick" id="lie"></div><div class="pick" id="club"></div><div class="pick" id="res"></div><div id="chips" class="row"></div>
+<div class="row" style="margin-top:20px"><button class="go" id="save">Save round</button><button id="clear">Clear</button></div></section>
+<section><h2>Rounds</h2><div id="rounds"></div></section>
+</div>
+<div id="v-practice" hidden>
+<style>.l{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 6px 6px 0;font-weight:500}td input{text-align:center;padding:0 4px}</style>
+<section><h2>58° against bump and run</h2><p>Ten balls each from a tight lie, about 20 yards, green to work with. Count how many finish inside 6 feet.</p>
+<div class="g"><label>58° inside 6 ft<input id="t58" inputmode="numeric"></label><label>Bump inside 6 ft<input id="tb" inputmode="numeric"></label></div><p style="margin-top:12px"><button class="go" id="savet">Save test</button></p><div id="tests"></div></section>
+<section><h2>Speed stick</h2><p>Follow the program that came with your stick, two or three days a week with a rest day between. Log your best driver swing and how straight you're hitting it.</p>
+<div class="g"><label>Best driver speed, mph<input id="mph" inputmode="decimal"></label><label>Fairways out of 14<input id="fw" inputmode="numeric" placeholder="Trackman gate"></label></div><p style="margin-top:12px"><button class="go" id="saves">Save session</button></p><div id="speeds"></div></section>
+<section><h2>Wedge carries</h2><p>Average carry in yards from Trackman, five balls per box. Saves as you go.</p><table><thead><tr><th>Club<th>Hip high<th>Chest high<th>Full</tr></thead><tbody id="wm"></tbody></table></section>
+</div>
+<div id="v-progress" hidden>
+<style>.k{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 64px;gap:6px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.k .n{font-size:24px;text-align:right}.k small{text-align:right}.bar{display:grid;grid-template-columns:96px 1fr 28px;gap:10px;align-items:center;padding:4px 0}.bar i{display:block;height:20px;background:var(--land);border-radius:4px;min-width:3px}</style>
+<section><h2>Handicap index</h2><div class="row"><label style="width:130px">New index<input id="idx" inputmode="decimal"></label><button class="go" id="savei" style="align-self:end">Save</button></div><div id="idxs" style="margin-top:12px"></div></section>
+<section><h2>Your leaks, per 18 holes</h2><div id="leaks"></div></section>
+<section><h2>Home and away</h2><div id="ha"></div></section>
+<section><h2>Trouble holes at home</h2><div id="th"></div></section>
+<section><h2>How bad chips happen</h2><div id="cp"></div></section>
+<section><h2>Trips and backup</h2><div class="g"><label>First Bandon day<input type="date" id="trip"></label></div><h3 style="margin-top:22px">Back up</h3><p class="m">Your data is only on this phone. Save a copy to Files or email it to yourself every few weeks.</p><div class="row"><button class="go" id="share">Save backup</button><button id="copy">Copy backup</button></div>
+<h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div></section>
+</div>
+</main>
+<style>nav{position:fixed;inset:auto 0 0;background:var(--sea);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav div{display:flex;max-width:900px;margin:auto}nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:18px 0;font-weight:600}nav a[aria-current]{background:#f6c62f;color:#10251f}#toast{position:fixed;left:16px;right:16px;bottom:76px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;z-index:6}#toast button{background:none;border:0;font-weight:600;text-decoration:underline}</style>
+<nav><div><a href="#today">Today</a><a href="#log">Log</a><a href="#practice">Practice</a><a href="#progress">Progress</a></div></nav>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script src="store.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const iso=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=s=>new Date(s+'T12:00'),nice=s=>day(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const num=(id,a,b)=>{const v=$(id).value.trim();if(v==='')return null;const n=+v;return n>=a&&n<=b?n:NaN};
+const S={rounds:[],tests:[],speed:[],index:[],weeks:[],settings:[]};let db=null,edit=null,ready=false;
+const base=[['2026-12-24',18],['2027-04-01',16],['2027-07-01',14],['2027-12-31',9.9]];let goals=base;
+const monday=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
+const set=()=>S.settings.find(x=>x.id==='main')||{},sorted=k=>[...S[k]].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.at||0)-(a.at||0));
+const say=t=>{$('msg').textContent=t};
+async function put(k,id,d){if(!db||!ready){say('Still opening, so that was not saved. Try again.');return false}
+ try{await db.doc(k+'/'+id).set(d);say('');return true}catch(e){say('That did not save. Your phone may be out of space, or Safari is in private mode.');return false}}
+let tt;function toast(t,undo){const b=$('toast');b.firstChild.textContent=t;b.lastChild.hidden=!undo;b.lastChild.onclick=()=>{b.hidden=true;undo()};b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,7000)}
+async function del(k,id){const o=S[k].find(x=>x.id===id);if(!o||!db)return;const {id:_,...d}=o;try{await db.doc(k+'/'+id).delete();toast('Deleted',()=>put(k,id,d))}catch(e){say('That did not delete. Try again.')}}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* round form */
+const steps=[['rec','Tee shots that left no clear shot'],['pen','Penalty strokes'],['p3','Three-putts'],['p8','Missed putts inside 10 feet'],['gir','Greens in regulation'],['short','Greens missed short'],['uc','Up-and-down chances'],['um','Up-and-downs made']];
+const opts={lie:['Tight','Rough','Sand'],club:['58°','54°','AW','PW','7-9 iron','Putter'],res:['Chunk','Thin','Short','Long','Offline']};
+const blank=()=>({dbl:[],chips:[],c:{},lie:'Tight',club:'58°'});let F=blank();
+const fields=['score','holes','where','course','date','arc'];
+const keep=()=>{try{localStorage.setItem('draft',JSON.stringify({F,edit,v:fields.map(i=>$(i).value)}))}catch(e){}};
+function form(){$('hs').innerHTML=Array.from({length:18},(_,i)=>`<button data-h="${i+1}" aria-pressed="${F.dbl.includes(i+1)}">${i+1}</button>`).join('');
+ $('steps').innerHTML=steps.map(([k,t])=>`<div class="st">${t}<span><button data-s="${k}" data-d="-1" aria-label="Less: ${t}">−</button><output>${F.c[k]||0}</output><button data-s="${k}" data-d="1" aria-label="More: ${t}">+</button></span></div>`).join('');
+ for(const g in opts)$(g).innerHTML=opts[g].map(o=>`<button data-g="${g}" data-o="${o}" ${g!=='res'?`aria-pressed="${F[g]===o}"`:''}>${g==='res'?'+ ':''}${o}</button>`).join('');
+ $('chips').innerHTML=F.chips.map((c,i)=>`<button data-x="${i}" aria-label="Remove">${E(c.lie)}, ${E(c.club)}, ${E(c.res)} ×</button>`).join('');
+ $('logt').textContent=edit?'Edit round':'Log a round';keep()}
+$('v-log').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.h){const h=+d.h;F.dbl=F.dbl.includes(h)?F.dbl.filter(x=>x!==h):[...F.dbl,h]}
+ else if(d.s)F.c[d.s]=Math.max(0,Math.min(18,(F.c[d.s]||0)+ +d.d));
+ else if(d.g==='res')F.chips.push({lie:F.lie,club:F.club,res:d.o});else if(d.g)F[d.g]=d.o;else if(d.x)F.chips.splice(+d.x,1);
+ else if(d.del)return del('rounds',d.del);
+ else if(d.ed){const r=S.rounds.find(x=>x.id===d.ed);if(!r)return;edit=r.id;F={...blank(),dbl:[...r.dbl||[]],chips:[...r.chips||[]],c:{...r.c}};fields.forEach(k=>$(k).value=r[k]??'');form();scrollTo(0,$('v-log').offsetTop);return}
+ else return;
+ const sel=d.h?`[data-h="${d.h}"]`:d.s?`[data-s="${d.s}"][data-d="${d.d}"]`:d.g?`[data-g="${d.g}"][data-o="${d.o}"]`:null;form();if(sel)$('v-log').querySelector(sel)?.focus({preventScroll:true})});
+fields.forEach(i=>$(i).addEventListener('input',keep));
+function reset(){F=blank();edit=null;['score','course','date','arc'].forEach(i=>$(i).value='');form()}
+$('clear').onclick=reset;
+$('save').onclick=async()=>{const s=num('score',25,200),a=num('arc',25,200),c=F.c,h=+$('holes').value;
+ if(!s)return toast('Enter your score first');if(Number.isNaN(a))return toast('Check the Arccos score');
+ if((c.um||0)>(c.uc||0))return toast('Up-and-downs made is more than chances');if((c.gir||0)+(c.short||0)>h)return toast('Greens hit plus missed short is more than the holes played');
+ if(F.dbl.length>h)return toast('More doubles than holes played');
+ const old=S.rounds.find(x=>x.id===edit);
+ if(await put('rounds',edit||nid(),{date:$('date').value||iso(),score:s,holes:h,where:$('where').value,course:$('course').value.trim().slice(0,60),arc:a,dbl:F.dbl,chips:F.chips,c:{...c},at:old?.at||Date.now()})){reset();toast('Round saved')}};
+/* stats */
+const val={dbl:r=>(r.dbl||[]).length,chip:r=>(r.chips||[]).length};
+const per=(rs,k)=>{const h=rs.reduce((a,r)=>a+ +r.holes,0);return h?rs.reduce((a,r)=>a+(val[k]?val[k](r):+(r.c||{})[k]||0),0)/h*18:null};
+function mix(){const rs=sorted('rounds').slice(0,5);if(rs.length<5)return{m:[45,30,25],t:`Weighted from your Arccos numbers. After five logged rounds it follows your own (${rs.length} so far).`};
+ const w=[per(rs,'chip'),per(rs,'rec')+per(rs,'pen'),per(rs,'p3')+per(rs,'p8')/2],s=w[0]+w[1]+w[2];if(!s)return{m:[40,30,30],t:'No leaks logged in your last five rounds, so this is a balanced week.'};
+ const m=w.map(x=>Math.round((15+55*x/s)/5)*5);m[0]+=100-m[0]-m[1]-m[2];return{m,t:'Weighted from your last five rounds: bad chips, tee trouble and missed putts.'}}
+const names=['Wedges','Driving','Putting, irons'];
+function plan(){const b=iso()>='2027-04-01';return[
+ [['low','Low point on a tight lie',.3,'Draw a line and brush the turf on its target side. 20 without a ball, 20 with.'],['lad','Landing ladder',.25,'Land balls at 10, 20 and 30 yards. Any ball short of the spot restarts that rung.'],['tst','58° against bump and run',.15,'Ten balls each, then save the count under Practice.'],b?['fringe','Putter and bump from off the green',.3,'Tight turf, 10 to 30 yards. The Bandon shot.']:['mat','Wedge distances on Trackman',.3,'Three swing lengths with each wedge, 30 to 100 yards.']],
+ [['gate','Fairway gate',.6,'14 drives on Trackman to a 30-yard fairway, full routine each time. Save your score.'],['spd','Speed stick',.4,'Split over two or three days with a rest day between.']],
+ [['mid','Putts from 5 to 8 feet',.5,'Eight balls around the hole at 6 feet. Write down makes; aim for 4 or more.'],['lag','Lag putting',.2,'30 to 50 feet, nine holes, no three-putts.'],b?['knock','Knockdowns',.3,'7-iron at three-quarter height. Learn the carry and the run.']:['back','Irons to the back-middle number',.3,'Pick a green, play one more club, count how many finish short.']]]}
+function today(){const {m,t}=mix(),h=+(set().hours||3),wk=S.weeks.find(x=>x.id===monday())||{},done=wk.done||{};
+ if(document.activeElement!==$('hours'))$('hours').value=String(h);$('why').textContent=t;
+ const col=['var(--land)','var(--sea)','#f6c62f'];$('split').innerHTML=m.map((p,i)=>`<div style="width:${p}%;background:${col[i]};color:${i>1?'#10251f':'#fff'}">${p}%</div>`).join('');
+ $('plan').innerHTML=plan().map((g,i)=>`<h3 style="margin-top:20px">${names[i]}</h3>`+g.map(([id,n,f,d])=>`<label class="f"><input type="checkbox" id="p-${id}" data-p="${id}" ${done[id]?'checked':''}><span><b>${n}</b> <span class="t">${Math.max(5,Math.round(h*60*m[i]/100*f/5)*5)} min</span><br><span class="t">${d}</span></span></label>`).join('')).join('')}
+$('plan').addEventListener('change',e=>{const wk=S.weeks.find(x=>x.id===monday())||{};put('weeks',monday(),{date:monday(),done:{...wk.done,[e.target.dataset.p]:e.target.checked}})});
+const saveSet=d=>{const {id,...o}=set();return put('settings','main',{...o,...d})};
+$('hours').onchange=()=>saveSet({hours:+$('hours').value});$('trip').onchange=()=>{if($('trip').value)saveSet({trip:$('trip').value})};
+$('rules').innerHTML=[['Play the back-middle number','Most of your missed greens are short. Take the extra club unless long is dead.'],['Leave back-left pins alone','Aim at the middle of the green.'],['Tight lie, green to work with','Putt it or bump it. The 58° is for carrying something.'],['In trouble off the tee','Get back to the fairway in one shot. Bogey is fine, double is what costs you.']].map(([a,b])=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${a}</b><br><span class="m">${b}</span></div>`).join('');
+/* practice */
+const line=(k,x,t)=>`<div class="l"><span>${t}<br><small>${nice(x.date)}</small></span><button data-k="${k}" data-del="${E(x.id)}">Delete</button></div>`;
+function practice(){const ts=sorted('tests'),sp=sorted('speed');
+ $('tests').innerHTML=ts.slice(0,8).map(x=>line('tests',x,`58° ${+x.a} of 10, bump ${+x.b} of 10`)).join('')||'<p class="m">No tests yet. The first one settles which club you should reach for.</p>';
+ $('speeds').innerHTML=sp.slice(0,8).map(x=>line('speed',x,[x.mph!=null?`${+x.mph} mph`:'',x.fw!=null?`${+x.fw} of 14 fairways`:''].filter(Boolean).join(', '))).join('')||'<p class="m">No sessions yet. Start with a baseline before your first program day.</p>';
+ const w=set().wedges||{};if(!$('wm').children.length)$('wm').innerHTML=['AW','54','58'].map(c=>`<tr><td>${c==='AW'?c:c+'°'}</td>${[1,2,3].map(j=>`<td><input id="w-${c}-${j}" inputmode="numeric" aria-label="${c} swing ${j}"></td>`).join('')}</tr>`).join('');
+ $('wm').querySelectorAll('input').forEach(i=>{if(i!==document.activeElement)i.value=w[i.id]??''})}
+$('wm').addEventListener('change',e=>{const n=num(e.target.id,0,200);if(Number.isNaN(n))return toast('Enter yards as a number');saveSet({wedges:{...set().wedges,[e.target.id]:n}})});
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)del(b.dataset.k,b.dataset.del)});
+$('savet').onclick=async()=>{const a=num('t58',0,10),b=num('tb',0,10);if(a==null||b==null||a!==a||b!==b)return toast('Enter both counts, 0 to 10');if(await put('tests',nid(),{date:iso(),a,b,at:Date.now()})){$('t58').value=$('tb').value='';toast('Test saved')}};
+$('saves').onclick=async()=>{const mph=num('mph',40,160),fw=num('fw',0,14);if((mph==null&&fw==null)||mph!==mph||fw!==fw)return toast('Enter a speed, fairways out of 14, or both');if(await put('speed',nid(),{date:iso(),mph,fw,at:Date.now()})){$('mph').value=$('fw').value='';toast('Session saved')}};
+$('savei').onclick=async()=>{const v=num('idx',-10,54);if(v==null||v!==v)return toast('Enter your index, like 14.6');if(await put('index',nid(),{date:iso(),v,at:Date.now()})){$('idx').value='';toast('Index saved')}};
+/* progress */
+const bars=(o,none)=>{const a=Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,6),m=a[0]?.[1];return a.map(([k,v])=>`<div class="bar"><span>${E(k)}</span><i style="width:${v/m*100}%"></i><b>${v}</b></div>`).join('')||`<p class="m">${none}</p>`};
+const f1=x=>x==null?'–':x.toFixed(1);
+function progress(){const rs=sorted('rounds'),l5=rs.slice(0,5),b=set().baseline||{},home=rs.filter(r=>r.where==='home'),away=rs.filter(r=>r.where!=='home');
+ $('idxs').innerHTML=sorted('index').slice(0,6).map(x=>line('index',x,`<b class="n" style="font-size:24px">${f1(+x.v)}</b>`)).join('');
+ $('leaks').innerHTML='<div class="k" style="border:0"><span></span><small>Arccos start</small><small>Last 5</small><small>July goal</small></div>'+[['dbl','Doubles or worse',3.5],['chip','Bad chips',null],['rec','Tee trouble',2.3],['p3','Three-putts',1.5],['p8','Missed inside 10 ft',null],['gir','Greens hit',8],['short','Missed short',3.5]].map(([k,t,g])=>`<div class="k"><span>${t}</span><span class="n">${f1(b[k]??null)}</span><span class="n">${f1(per(l5,k))}</span><span class="n">${f1(g)}</span></div>`).join('')+'<p class="m" style="margin-top:10px">Arccos start is your last 10 Arccos rounds as of Dec 24. It has tracking errors, so your own log takes over from here.</p>';
+ $('ha').innerHTML=rs.length?'<div class="k" style="border:0"><span></span><small>Home</small><small>Away</small><small></small></div>'+[['dbl','Doubles or worse'],['chip','Bad chips'],['rec','Tee trouble'],['gir','Greens hit']].map(([k,t])=>`<div class="k"><span>${t}</span><span class="n">${f1(per(home,k))}</span><span class="n">${f1(per(away,k))}</span><span></span></div>`).join(''):'<p class="m">Fills in once you log rounds.</p>';
+ const h={},c={};home.forEach(r=>(r.dbl||[]).forEach(x=>h['Hole '+x]=(h['Hole '+x]||0)+1));rs.forEach(r=>(r.chips||[]).forEach(x=>{const k=x.lie+' '+x.res.toLowerCase();c[k]=(c[k]||0)+1}));
+ $('th').innerHTML=bars(h,'The holes where you make doubles will rank here.');$('cp').innerHTML=bars(c,'Your most common lie and miss will rank here.');
+ if(document.activeElement!==$('trip'))$('trip').value=set().trip||'';
+ $('rounds').innerHTML=rs.map(r=>`<div class="l"><span><b>${+r.score}</b> ${r.where==='home'?'home':E(r.course||'away')}, ${+r.holes} holes, ${val.dbl(r)} doubles<br><small>${nice(r.date)}${r.arc!=null&&+r.arc!==+r.score?`. Arccos says ${+r.arc}, so fix that round there.`:''}</small></span><span class="row" style="flex-wrap:nowrap"><button data-ed="${E(r.id)}">Edit</button><button data-del="${E(r.id)}">Delete</button></span></div>`).join('')||'<p class="m">No rounds yet. Your first one goes here.</p>'}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('Copied')}catch(e){toast('Copy was blocked here')}};
+/* hero: the land is the goal line */
+function hero(){goals=set().goals||base;const top=goals[0][1],k=113/(top-goals[3][1]);const s=$('hole'),W=s.clientWidth,H=230;if(!W)return;s.setAttribute('viewBox',`0 0 ${W} ${H}`);const p=Math.max(16,(W-868)/2),t0=+day(goals[0][0]),t1=+day(goals[3][0]);
+ const X=d=>p+Math.max(0,Math.min(1,(+day(d)-t0)/(t1-t0)))*(W-2*p-56),Y=v=>Math.max(16,Math.min(H-20,58+(top-v)*k));
+ const g=goals.map(([d,v])=>[X(d),Y(v),v,d]),ix=[...S.index].filter(x=>x.date>=goals[0][0]).sort((a,b)=>a.date<b.date?-1:1);
+ let q=`M0 ${g[0][1]}L${g[0][0]} ${g[0][1]}`;for(let i=1;i<4;i++){const a=g[i-1],b=g[i],m=(a[0]+b[0])/2;q+=`C${m} ${a[1]} ${m} ${b[1]} ${b[0]} ${b[1]}`}const e=g[3];
+ s.innerHTML=`<circle cx="${W*.8}" cy="62" r="30" fill="#fff" opacity=".75"/><rect y="${e[1]-14}" width="${W}" height="${H}" fill="var(--sea)"/><path d="${q}Q${e[0]+36} ${e[1]} ${e[0]+54} ${H}L0 ${H}Z" fill="var(--land)"/><path d="M0 ${H}V${g[0][1]+70}Q${W*.25} ${g[0][1]+80} ${W*.45} ${H}Z" fill="#e2cf98"/>`+
+ g.slice(1).map(([x,y,v,d],i)=>`<path d="M${x} ${y}v-40l20 8-20 8" fill="#c2321f" stroke="var(--ink)" stroke-width="2"/><text x="${x-6}" y="${y-26}" text-anchor="end" fill="var(--ink)">${v}</text><text x="${x}" y="${y+20}" text-anchor="middle" fill="#fff">${['Apr','Jul','Dec'][i]}</text>`).join('')+
+ (ix.length>1?`<polyline points="${ix.map(x=>X(x.date)+','+Y(+x.v)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`:'')+ix.map(x=>`<circle cx="${X(x.date)}" cy="${Y(+x.v)}" r="7" fill="#fff" stroke="var(--ink)" stroke-width="2"/>`).join('')}
+function head(){const x=sorted('index')[0],n=x?+x.v:null,trip=set().trip,d=trip?Math.round((day(trip)-day(iso()))/864e5):null;
+ $('ttl').textContent=n==null?'Road to single digits':n<10?`${f1(n)}, single digits`:`${f1(n)} now, ${(n-9.9).toFixed(1)} to go`;
+ $('sub').textContent=d>0?`${d} days to Bandon`:ready?'Goal: 9.9 by the end of 2027':'Loading your numbers'}
+function all(){goals=set().goals||base;head();hero();today();practice();progress()}
+function route(){const v=['today','log','practice','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('nav a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==v;k===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+try{const d=JSON.parse(localStorage.getItem('draft'));if(d){F={...blank(),...d.F};edit=d.edit;fields.forEach((k,i)=>{if(d.v[i])$(k).value=d.v[i]})}}catch(e){}
+form();route();all();const ro=new ResizeObserver(hero);ro.observe($('hole'));
+db=store;for(const k in S)db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(ready)all()},()=>say('Could not open your saved data. Close the app and open it again.'));ready=true;all();
+/* backup */
+const dump=()=>JSON.stringify(S);
+$('share').onclick=async()=>{const n='golf-backup-'+iso()+'.json',f=new File([dump()],n,{type:'application/json'});try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click()};
+function restore(t){let d;try{d=JSON.parse(t.trim())}catch(e){return toast('That is not a complete backup')}
+ const ok=d&&typeof d==='object'&&!Array.isArray(d)&&Object.keys(d).length&&Object.entries(d).every(([k,v])=>k in S&&Array.isArray(v)&&v.every(x=>x&&typeof x==='object'&&typeof x.id==='string'&&(k==='settings'||/^\d{4}-\d\d-\d\d$/.test(x.date))));
+ if(!ok)return toast('That is not a golf backup');try{store.restore(d)}catch(e){return say('The restore did not finish. Your phone may be out of space.')}$('paste').value='';toast('Backup restored')}
+$('rest').onclick=()=>restore($('paste').value);$('file').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
+}
+</script></body></html>
