@@ -3,9 +3,11 @@
   const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
   const TEES = ['III', 'II', 'Oak Leaf'];
   const NINES = {
-    V: { name: 'Valley', par: [4,4,3,4,4,4,3,5,4], up: [-86,0,2,-19,25,7,-29,31,15],
+    V: { name: 'Valley', par: [4,4,3,4,4,4,3,5,4], up: [-86,0,2,-19,25,7,-29,31,15], upT: { III: [-78,8] }, real: { III: [430,380] },
       III: [437,362,165,360,298,370,152,482,385], II: [447,379,188,426,325,388,175,498,398], 'Oak Leaf': [470,415,201,467,346,400,189,511,413],
-      note: { 1: t => { const k = { 'Oak Leaf': 0, II: 23, III: 33 }[t]; return `Turns left. An older map shows bunkers right at ${195 - k} to ${212 - k} yards and left at ${189 - k} to ${207 - k}.`; }, 5: () => 'A barranca was restored in the approach area. Know the carry before you pick a club.', 9: () => 'Hazards were placed to make you choose a side off the tee.' } },
+      note: { 1: t => { const k = { III: 0, II: 10, 'Oak Leaf': 33 }[t]; return `Aim right-center off the tee; no bunkers are in reach. Driver and 3-wood scored the same in simulated tries. A lone tree stands left-center at about ${275 + k} to ${300 + k} yards on the Arccos map, so the right side keeps your second shot clear. Then hit it as far as you safely can: laying up to 90 cost about 0.4 of a shot. Bunkers sit right at ${327 + k} to ${355 + k}, along the right side of the green, and behind it, so the front left is the open way in.`; },
+        2: t => { const k = { III: 0, II: 17, 'Oak Leaf': 53 }[t]; return `Driver, to the middle of the fairway. It has the most room there, about ${200 + k} yards out, and driver beat 3-wood by a little and irons by a lot in simulated tries. The hole bends right around the trees, so don't cut the corner. You need about ${120 + k} yards of carry to reach the grass. Then go for the green: laying up to 80 cost about half a shot. The way in narrows between bunkers short left and right. The green falls toward you, so short of the hole is the uphill side.`; },
+        5: () => 'A barranca was restored in the approach area. Know the carry before you pick a club.', 9: () => 'Hazards were placed to make you choose a side off the tee.' } },
     O: { name: 'Oaks', par: [4,4,5,3,4,5,4,3,4], up: [-23,-42,-56,-27,45,44,7,9,0], upT: { III: [-11,-27,-57,-21,46,44,7,11,3] }, real: { III: [228,365,504,182,318,466,346,142,346] }, // Arccos, tee to green
       III: [243,352,485,163,331,435,352,145,362], II: [277,392,515,183,362,471,364,165,422], 'Oak Leaf': [315,402,532,192,421,485,401,186,431],
       end: { 1: ['III', 185, 'the trees where the fairway ends'], 3: ['III', 206, 'the left bunker, where the fairway pinches'], 7: ['III', 198, 'the bunker in the middle of the fairway'] },
