@@ -6,10 +6,11 @@
     V: { name: 'Valley', par: [4,4,3,4,4,4,3,5,4], up: [-86,0,2,-19,25,7,-29,31,15],
       III: [437,362,165,360,298,370,152,482,385], II: [447,379,188,426,325,388,175,498,398], 'Oak Leaf': [470,415,201,467,346,400,189,511,413],
       note: { 1: t => { const k = { 'Oak Leaf': 0, II: 23, III: 33 }[t]; return `Turns left. An older map shows bunkers right at ${195 - k} to ${212 - k} yards and left at ${189 - k} to ${207 - k}.`; }, 5: () => 'A barranca was restored in the approach area. Know the carry before you pick a club.', 9: () => 'Hazards were placed to make you choose a side off the tee.' } },
-    O: { name: 'Oaks', par: [4,4,5,3,4,5,4,3,4], up: [-23,-42,-56,-27,45,44,7,9,0],
+    O: { name: 'Oaks', par: [4,4,5,3,4,5,4,3,4], up: [-23,-42,-56,-27,45,44,7,9,0], upT: { III: [-11,-27] }, // Arccos, tee to green
       III: [243,352,485,163,331,435,352,145,362], II: [277,392,515,183,362,471,364,165,422], 'Oak Leaf': [315,402,532,192,421,485,401,186,431],
       end: { 1: ['III', 185] },
-      note: { 1: t => { const k = { III: 0, II: 34, 'Oak Leaf': 72 }[t]; return `Left of the fairway bunkers is the line. Measured on the Arccos map: bunkers from about ${150 + k} to ${165 + k} yards, then trees across the left side at about ${193 + k}. Right of the bunkers is dirt and small trees from about ${158 + k}. At the green, the front bunkers start at ${197 + k} and take ${214 + k} to carry. The limit below stays 8 yards short of the trees.`; }, 6: () => 'One course reviewer found the driving area so tight that a 7-iron was the play. If that matches what you see, treat it as a three-shot hole with irons.' } },
+      note: { 1: t => { const k = { III: 0, II: 34, 'Oak Leaf': 72 }[t]; return `Left of the fairway bunkers is the line. Measured on the Arccos map: bunkers from about ${150 + k} to ${165 + k} yards, then trees across the left side at about ${193 + k}. Right of the bunkers is dirt and small trees from about ${158 + k}. At the green, the front bunkers start at ${197 + k} and take ${214 + k} to carry. The limit below stays 8 yards short of the trees.`; }, 2: t => { const k = { III: 0, II: 40, 'Oak Leaf': 50 }[t]; return `Aim left-center. Measured on the Arccos map: trees reach in from the right from about ${150 + k} to ${190 + k} yards, and trees close off the left side at about ${235 + k}. Arccos measures this hole ${365 + k} yards, 13 more than the card, so your second shot may be a club longer than the plan says. At the green, two bunkers left and one behind; right is open.`; },
+        6: () => 'One course reviewer found the driving area so tight that a 7-iron was the play. If that matches what you see, treat it as a three-shot hole with irons.' } },
     L: { name: 'Lakes', par: [4,4,3,5,4,5,4,3,4], up: [-66,-58,-34,-64,23,45,59,-22,63],
       III: [414,382,181,517,383,471,342,164,361], II: [434,407,216,555,408,487,366,214,386], 'Oak Leaf': [462,415,228,581,415,493,382,235,386],
       note: {
@@ -44,7 +45,7 @@
   const mine = o => plays[o.id + '|' + s.t] || [], active = o => (s.w && mine(o).find(x => x.w === s.w)) || mine(o).find(x => x.w === 'Any time');
   const at = h => {
     const c = C(); if (c) return { k: '', i: h - 1, id: s.c + ':' + h, label: `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], up: 0, len: t => c.yds[t]?.[h - 1] };
-    const k = s.r[h > 9 ? 1 : 0], i = (h - 1) % 9, n = NINES[k]; return { k, i, id: k + (i + 1), label: `${n.name} ${i + 1}`, len: t => n[t]?.[i], end: n.end?.[i + 1], par: n.par[i], yds: n[s.t][i], up: n.up[i], note: n.note[i + 1]?.(s.t) }; };
+    const k = s.r[h > 9 ? 1 : 0], i = (h - 1) % 9, n = NINES[k]; return { k, i, id: k + (i + 1), label: `${n.name} ${i + 1}`, len: t => n[t]?.[i], end: n.end?.[i + 1], par: n.par[i], yds: n[s.t][i], up: n.upT?.[s.t]?.[i] ?? n.up[i], note: n.note[i + 1]?.(s.t) }; };
   // Shortest club that covers the distance; the driver is only used off the tee.
   const pick = d => Object.entries(clubs).filter(([c, y]) => c !== 'Driver' && y).sort((a, b) => a[1] - b[1]).find(([, y]) => y >= d - 2)?.[0];
   // Where the fairway runs out, moved to the tee being played. A saved number beats the built-in estimate; 0 means none.
