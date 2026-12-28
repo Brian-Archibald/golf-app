@@ -65,7 +65,7 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <section><div class="hs" id="crh"></div>
 <div class="row" style="justify-content:space-between;margin-top:18px;flex-wrap:nowrap"><button id="crprev" aria-label="Previous hole">←</button><h2 id="crn" style="margin:0;text-align:center"></h2><button id="crnext" aria-label="Next hole">→</button></div>
 <p id="crd" style="margin-top:10px"></p><p id="cro"></p><ol id="crp"></ol><p id="crg"></p><p class="m" id="crw"></p>
-<p><button id="crgr">Study this green</button></p><details style="margin-top:14px"><summary style="min-height:44px;cursor:pointer;padding-top:10px;font-weight:600">Change the play</summary><p class="m" id="crk"></p>
+<div class="row" style="margin:12px 0"><button class="go" id="crpl">Practice this hole</button><button id="crgr">Study this green</button></div><details style="margin-top:14px"><summary style="min-height:44px;cursor:pointer;padding-top:10px;font-weight:600">Change the play</summary><p class="m" id="crk"></p>
 <div class="g"><label>When<select id="crpw"></select></label><label>Off the tee<select id="crpc"></select></label></div><label style="margin-top:12px">Why (optional)<input id="crpn" maxlength="120"></label><p style="margin-top:12px"><button class="go" id="crpadd">Use my play</button></p></details><div id="crl"></div>
 <label id="crel" style="margin-top:12px">Stay short of, yards from this tee (blank if no limit)<input id="cre" inputmode="numeric"></label><p class="m" id="crex"></p>
 <label style="margin-top:12px">Your notes: trouble, best miss, carries<textarea id="crm" maxlength="300"></textarea></label></section>
@@ -84,9 +84,20 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <canvas id="gcv" role="img" aria-label="Map of the green, colored by slope, with the ball, hole and putt"></canvas><p class="m" id="gtip">The tee is toward the bottom.</p><div id="gkey"></div>
 <div class="row" style="margin-top:14px"><span>Tap to move</span><button id="gball" aria-pressed="true">Ball</button><button id="gpin" aria-pressed="false">Hole</button></div>
 <p id="gread" style="margin-top:14px" role="status"></p><div class="row"><button class="go" id="groll">Roll it</button><button id="gnew">New putt</button><button id="gq" aria-pressed="false">Guess first</button></div>
-<div id="gguess" hidden><label><span id="gaimt"></span><input type="range" id="gaim"></label><label><span id="gpacet"></span><input type="range" id="gpace" min="1"></label><p style="margin-top:8px"><button class="go" id="gtry">Roll my putt</button></p></div><p id="gans" role="status"></p></div></section>
+<div id="gtrip" hidden><p id="gtript" role="status" style="font-weight:600;margin-top:12px"></p><p><button class="go" id="gnext">Next putt</button></p></div><div id="gguess" hidden><label><span id="gaimt"></span><input type="range" id="gaim"></label><label><span id="gpacet"></span><input type="range" id="gpace" min="1"></label><p style="margin-top:8px"><button class="go" id="gtry">Roll my putt</button></p></div><p id="gans" role="status"></p></div></section>
 <section><h3>What to know</h3><p id="gshape"></p><p id="gleave"></p><p class="m">For study before or after a round. The Rules limit green maps and don't allow a device that gives you a line during play.</p></section>
 <section><h3>Add greens</h3><label>Green file<input id="gfile" type="file" accept=".json,application/json" style="padding-top:9px"></label><p class="m" id="gsrc" style="margin-top:10px"></p><p><button id="gdel">Delete this green</button></p></section>
+</div>
+<div id="v-play" hidden>
+<style>#pcv{display:block;width:100%;height:min(520px,66vh);touch-action:manipulation;background:#2d4a33;border-radius:8px;margin:12px 0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}#plog{padding-left:20px;margin:10px 0}#v-play input[type=range]{padding:0;accent-color:var(--go)}#pdone{font-weight:600;font-size:20px}#pdone:empty{display:none}</style>
+<section><p><button onclick="location.hash='course'">← Course plan</button></p><h2>Practice round</h2><p class="m" id="pnone">No hole maps yet. Add the newest green file on the green page.</p>
+<div id="pbox"><div class="g"><label>Hole<select id="ppick"></select></label></div>
+<canvas id="pcv" role="img" aria-label="Map of the hole with the ball, target and flag"></canvas><p id="pdone" role="status"></p><p id="pinfo" role="status"></p>
+<div id="pshot"><p class="m">Tap the map to move your target.</p><div class="g"><label>Club<select id="pclub"></select></label><label><span id="ppt"></span><input type="range" id="ppart" min="15" max="100" step="5"></label></div>
+<div class="row" style="margin-top:12px"><button class="go" id="phit">Hit it</button><button id="psee">Show my spread</button></div><p id="pspread" role="status" style="margin-top:10px"></p></div>
+<p><button class="go" id="pputt" hidden>Putt it out</button></p><ol id="plog"></ol>
+<div class="row"><button id="pagain">Start over</button><button id="pnewpin">New hole location</button><button id="pmove" aria-pressed="false">Place the ball</button></div><p class="m" id="pavg" style="margin-top:12px"></p></div></section>
+<section><p class="m">Distances are the ones on your course plan. The misses are typical of a player who shoots around 90, not your own shot history. Grass, trees and sand were read from an aerial photo, so rough and fairway look the same.</p></section>
 </div>
 <div id="v-swing" hidden>
 <style>#swpics{display:grid;gap:8px;margin:12px 0}#swpics figure{margin:0}.pic{position:relative;background:var(--soft);border-radius:8px;overflow:hidden}.pic img{display:block;width:100%;-webkit-touch-callout:none;user-select:none}.pic svg{position:absolute;inset:0;width:100%;height:100%}.pic p{padding:24px 12px}figcaption{font-size:14px;padding-top:6px}#swpos button{padding:0 11px}#swthumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#swthumbs img{width:100%;height:120px;object-fit:contain;background:var(--soft)}</style>
@@ -112,7 +123,7 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <section><h2>Trouble holes at home</h2><div id="th"></div></section>
 <section><h2>How bad chips happen</h2><div id="cp"></div><h3 style="margin-top:22px">Bad chips by hole at home</h3><div id="chh"></div></section>
 <section><h2>Trips and backup</h2><div class="g"><label>First Bandon day<input type="date" id="trip"></label></div><h3 style="margin-top:22px">Back up</h3><p class="m">Your data is only on this phone. Save a copy to Files or email it to yourself every couple of weeks.</p><p id="saved"></p><div class="row"><button class="go" id="share">Save backup</button><button id="copy">Copy backup</button></div>
-<h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div><p class="m" style="margin-top:22px">Version 18</p></section>
+<h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div><p class="m" style="margin-top:22px">Version 19</p></section>
 </div>
 </main>
 <style>nav{position:fixed;inset:auto 0 0;background:var(--sea);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav div{display:flex;max-width:900px;margin:auto}nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:18px 0;font-weight:600;font-size:14px}nav a[aria-current]{background:#f6c62f;color:#10251f}#toast{position:fixed;left:16px;right:16px;bottom:76px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;z-index:6}#toast button{background:none;border:0;font-weight:600;text-decoration:underline}</style>
@@ -224,7 +235,7 @@ function head(){const x=sorted('index')[0],n=x?+x.v:null,trip=set().trip,d=trip?
  $('ttl').textContent=n==null?'Road to single digits':n<10?`${f1(n)}, single digits`:`${f1(n)} now, ${(n-9.9).toFixed(1)} to go`;
  $('sub').textContent=d>0?`${d} days to Bandon`:ready?'Goal: 9.9 by the end of 2027':'Loading your numbers'}
 function all(){goals=set().goals||base;head();hero();today();practice();progress()}
-function route(){const v=['today','log','practice','course','green','swing','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('nav a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==v;$('v-green').hidden=v!=='green';k===v||v==='green'&&k==='course'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}}
+function route(){const v=['today','log','practice','course','green','play','swing','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('nav a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==v;$('v-green').hidden=v!=='green';$('v-play').hidden=v!=='play';k===v||(v==='green'||v==='play')&&k==='course'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 try{const d=JSON.parse(localStorage.getItem('draft'));if(d){F={...blank(),...d.F};edit=d.edit;fields.forEach((k,i)=>{if(d.v[i])$(k).value=d.v[i]})}}catch(e){}
 form();route();all();const ro=new ResizeObserver(hero);ro.observe($('hole'));
@@ -246,4 +257,4 @@ function restore(t){let d;try{d=JSON.parse(t.trim())}catch(e){return toast('That
 $('rest').onclick=()=>restore($('paste').value);$('file').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
 }
 </script>
-<script src="courses.js"></script><script src="green.js"></script><script src="course.js"></script><script src="swing.js"></script></body></html>
+<script src="courses.js"></script><script src="green.js"></script><script src="course.js"></script><script src="play.js"></script><script src="swing.js"></script></body></html>

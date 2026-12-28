@@ -147,6 +147,8 @@
   const quiz = () => $('gq').getAttribute('aria-pressed') === 'true';
   function read() {
     path = mine = roll = null; sol = solve(); $('gans').innerHTML = ''; const L = Math.hypot(pin[0] - ball[0], pin[1] - ball[1]);
+    // In a practice round every putt can be tried, even where no line holds.
+    if (trip && !sol && L >= .3) { const th = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]); sol = { a: th, th, w: th, pace: .7, L, v: Math.sqrt(2 * drag() * (L + .4)), aim: 0, like: L, up: g.h(...pin) - g.h(...ball) }; }
     if (!sol) $('gread').innerHTML = L < .3 ? 'Move the ball away from the hole.' : `<b>${ft(L)}.</b> No putt from here stays near this hole. Play to the wide part of the green instead.`;
     else { path = sim(sol.a, sol.v); const up = Math.round(sol.up * 36); $('gread').innerHTML = quiz() ? `<b>${ft(L)}.</b> Set your aim and pace, then roll it.` : tell(L, up); }
     $('gguess').hidden = !quiz() || !sol; $('groll').hidden = quiz() || !sol;
@@ -171,14 +173,14 @@
     let hi = null, lo = null, n = 0, flat = 0, steep = 0; g.kind.forEach((k, i) => { if (k !== 3) return; const p = [g.x0 + i % g.nx * g.st, g.y0 + (i / g.nx | 0) * g.st, g.zz[i]], s = Math.hypot(g.sx[i], g.sy[i]) * 100; n++; if (s < 3) flat++; if (s >= 5) steep++; if (!hi || p[2] > hi[2]) hi = p; if (!lo || p[2] < lo[2]) lo = p; });
     const m = [V.mx, V.my]; $('gshape').innerHTML = `Highest point: <b>${where(hi, m)}</b>. Lowest: <b>${where(lo, m)}</b>, ${((hi[2] - lo[2]) * 3).toFixed(1)} ft below. About ${Math.round(flat / n * 100)}% of the green slopes under 3%, where a pin and a putt are both manageable. ${Math.round(steep / n * 100)}% is 5% or steeper.`;
   }
-  function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye; roll = null; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && m.every(p => g.on(...p))) [ball, pin] = m; } catch (e) {} $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; read(); paint(); leaves(); if ($('gflow').checked) startFlow(); }
+  function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye; roll = null; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && m.every(p => g.on(...p))) [ball, pin] = m; } catch (e) {} if (trip?.id === id) { ball = trip.b; pin = trip.p; $('gtrip').hidden = true; $('gtry').hidden = false; } else if (trip) { trip = null; quit(); } $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; read(); paint(); leaves(); if ($('gflow').checked) startFlow(); }
   function show() { if (!$('v-green').hidden) open(g?.id && all[g.id] ? g.id : Object.keys(all)[0]); }
 
   cv.onclick = e => {
     if (moved) return; const b = cv.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; let p;
     if (!three && !eye) p = [V.mx + (X - V.w / 2) / V.s, V.my - (Y - V.h / 2) / V.s];
     else { let best = 1e9; g.kind.forEach((k, i) => { if (k !== 3) return; const q = [g.x0 + i % g.nx * g.st, g.y0 + (i / g.nx | 0) * g.st], [x, y] = V.to(q[0], q[1], g.zz[i]), d = eye && V.depth(...q) < 1 ? 1e9 : Math.hypot(x - X, y - Y); if (d < best) { best = d; p = q; } }); if (best > 30) p = null; }
-    if (!p || !g.on(...p)) return toast('Tap on the green'); if (tap === 'pin') { pin = p; read(); leaves(); } else { ball = p; read(); }
+    if (!p || !g.on(...p)) return toast('Tap on the green'); if (trip) return toast('Finish this putt first'); if (tap === 'pin') { pin = p; read(); leaves(); } else { ball = p; read(); }
   };
   let sx0 = null, moved = false, yaw0 = 0;
   cv.onpointerdown = e => { sx0 = e.clientX; yaw0 = yaw; moved = false; };
@@ -188,18 +190,18 @@
   const TIP = { gflat: 'The tee is toward the bottom.', g3d: 'Drag sideways to turn it. Heights are stretched 5 times so you can see them.', geye: 'Standing behind the ball. Grid lines are 2 yards apart. Heights are doubled so you can see them.' };
   for (const i in TIP) $(i).onclick = () => { three = i === 'g3d'; eye = i === 'geye'; press(Object.keys(TIP), i); $('gtip').textContent = TIP[i]; paint(); };
   // Deals a fair putt: a hole on a playable slope and a ball 8 to 45 feet away.
-  $('gnew').onclick = () => { const any = () => { const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), a = Math.min(...xs), b = Math.min(...ys); return [a + Math.random() * (Math.max(...xs) - a), b + Math.random() * (Math.max(...ys) - b)]; }, clear = p => [0, 1, 2, 3].every(i => g.on(p[0] + 3 * Math.cos(i * 1.571), p[1] + 3 * Math.sin(i * 1.571))); for (let n = 0; n < 900; n++) { const p = any(), b = any(), d = Math.hypot(p[0] - b[0], p[1] - b[1]); if (g.on(...p) && g.on(...b) && clear(p) && Math.hypot(g.gx(...p), g.gy(...p)) < .032 && d > 2.7 && d < 15) { pin = p; ball = b; read(); if (sol) { leaves(); return look(); } } } };
+  $('gnew').onclick = () => { if (trip) return toast('Finish this putt first'); const any = () => { const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), a = Math.min(...xs), b = Math.min(...ys); return [a + Math.random() * (Math.max(...xs) - a), b + Math.random() * (Math.max(...ys) - b)]; }, clear = p => [0, 1, 2, 3].every(i => g.on(p[0] + 3 * Math.cos(i * 1.571), p[1] + 3 * Math.sin(i * 1.571))); for (let n = 0; n < 900; n++) { const p = any(), b = any(), d = Math.hypot(p[0] - b[0], p[1] - b[1]); if (g.on(...p) && g.on(...b) && clear(p) && Math.hypot(g.gx(...p), g.gy(...p)) < .032 && d > 2.7 && d < 15) { pin = p; ball = b; read(); if (sol) { leaves(); return look(); } } } };
   for (const i of ['gball', 'gpin']) $(i).onclick = () => { tap = i.slice(1); press(['gball', 'gpin'], i); };
   $('gflow').onchange = () => $('gflow').checked ? startFlow() : frame();
   $('gsp').onchange = () => { try { localStorage.setItem('golf-stimp', $('gsp').value); } catch (e) {} read(); leaves(); };
   $('groll').onclick = () => play(path);
-  $('gq').onclick = () => { $('gq').setAttribute('aria-pressed', !quiz()); read(); };
+  $('gq').onclick = () => { if (trip) return toast('Finish this putt first'); $('gq').setAttribute('aria-pressed', !quiz()); read(); };
   $('gaim').oninput = $('gpace').oninput = labels;
   $('gtry').onclick = () => {
     const L = sol.L, a = sol.th - Math.atan(+$('gaim').value / 36 / L), v = Math.sqrt(2 * drag() * +$('gpace').value / 3); mine = sim(a, v); path = null; $('gans').innerHTML = '';
     play(mine, () => {
       path = hidden; const d = Math.hypot(mine.x - pin[0], mine.y - pin[1]), r = sim(a, v, true);
-      $('gans').innerHTML = `<b>${mine.end === 'in' ? 'Holed it.' : mine.end === 'bunker' ? 'That ran into the bunker.' : !g.on(mine.x, mine.y) ? 'That ran off the green.' : `Finished ${len(d)} away${r.end === 'line' ? `, passing ${Math.abs(r.c) < .06 ? 'over the hole too fast' : `${len(r.c)} ${side(r.c)} of the hole`}` : ', short'}.`}</b><br>The read: ${tell(L, Math.round(sol.up * 36)).replace(/^<b>(.*?)<\/b>/, '$1')}`; frame();
+      $('gans').innerHTML = `<b>${mine.end === 'in' ? 'Holed it.' : mine.end === 'bunker' ? 'That ran into the bunker.' : !g.on(mine.x, mine.y) ? 'That ran off the green.' : `Finished ${len(d)} away${r.end === 'line' ? `, passing ${Math.abs(r.c) < .06 ? 'over the hole too fast' : `${len(r.c)} ${side(r.c)} of the hole`}` : ', short'}.`}</b><br>The read: ${tell(L, Math.round(sol.up * 36)).replace(/^<b>(.*?)<\/b>/, '$1')}`; frame(); after();
     });
   };
   $('gpick').onchange = e => open(e.target.value);
@@ -213,12 +215,23 @@
   };
   $('gdel').onclick = () => { const id = g.id, d = all[id]; store.doc('settings/green-' + id).delete(); toast('Deleted', () => store.doc('settings/green-' + id).set(d)); };
   // The hole page links here when it has a green for the hole.
+  // Practice round: putts are counted, and each miss is played from where it stops.
+  let trip = null, stamp = 0;
+  window.puttFrom = (id, b, p, shots) => { trip = { id, b: [...b], p: [...p], n: shots, putts: 0 }; if ($('gq').getAttribute('aria-pressed') !== 'true') $('gq').setAttribute('aria-pressed', true); three = false; eye = true; press(Object.keys(TIP), 'geye'); $('gtip').textContent = TIP.geye; g = { id }; location.hash = 'green'; setTimeout(() => $('gbox').scrollIntoView(), 80); };
+  function after() {
+    if (!trip || trip.id !== g.id) return; trip.n++; trip.putts++; const r = mine; $('gtrip').hidden = false; $('gtry').hidden = true;
+    const far = Math.hypot(r.x - pin[0], r.y - pin[1]) * 3, off = !g.on(r.x, r.y) || r.end === 'bunker'; $('gtript').textContent = r.end === 'in' ? `In the hole. That's ${trip.n} shots, ${trip.putts} ${trip.putts === 1 ? 'putt' : 'putts'}.` : off ? `Off the green after ${trip.n} shots.` : `${trip.n} shots so far, ${far < 1.5 ? 'a tap-in' : Math.round(far) + ' ft'} left.`;
+    $('gnext').textContent = r.end === 'in' ? 'See your score' : off ? 'Play on from there' : far < 1.5 ? 'Tap it in' : 'Next putt';
+    $('gnext').onclick = () => { const t = trip; if (r.end === 'in' || !off && far < 1.5) { trip = null; quit(); return puttDone(t.n + (r.end === 'in' ? 0 : 1)); } if (off) { trip = null; quit(); return puttDone(t.n, [r.x, r.y]); } trip.b = [r.x, r.y]; ball = [r.x, r.y]; $('gtrip').hidden = true; $('gtry').hidden = false; read(); };
+  }
+  const quit = () => { $('gtrip').hidden = true; $('gtry').hidden = false; $('gq').setAttribute('aria-pressed', false); };
+  window.greenList = () => Object.values(all).map(({ id, name, hole }) => ({ id, name, hole })); window.greenLoad = id => load(all[id]); window.greenStamp = () => stamp;
   window.greenFor = id => !!all[id]; window.openGreen = id => { g = { id }; location.hash = 'green'; setTimeout(() => $('gbox').scrollIntoView(), 60); };
   try { const v = localStorage.getItem('golf-stimp'); if (v) $('gsp').value = v; } catch (e) {}
   $('gkey').innerHTML = ['0-1%', '1-2%', '2-3%', '3-4%', '4-5%', '6%+'].map((t, i) => `<span><i style="background:rgb(${SCALE[i][1]})"></i>${t}</span>`).join('');
   store.collection('settings').onSnapshot(q => {
     const now = {}; for (const d of q.docs) if (d.id.startsWith('green-')) { const x = d.data(); now[x.id] = x; }
-    const a = Object.keys(now).join(), same = a === Object.keys(all).join() && Object.keys(all).length; all = now; if (same) return;
+    const a = Object.keys(now).join(), same = a === Object.keys(all).join() && Object.keys(all).length; all = now; stamp++; if (same) return;
     $('gpick').innerHTML = Object.values(all).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''); $('gpl').hidden = !a; show();
   });
   addEventListener('hashchange', () => setTimeout(show)); addEventListener('resize', () => { if (g && !$('v-green').hidden && cv.clientWidth !== V.w) paint(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); }); setTimeout(show);
