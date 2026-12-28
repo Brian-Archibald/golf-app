@@ -40,7 +40,7 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <div id="v-log" hidden>
 <style>.st{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.st span{display:flex;align-items:center;gap:4px}.st output{width:34px;text-align:center;font:600 24px "Barlow Condensed",sans-serif}.st button{width:46px;padding:0;font-size:22px}.hs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.hs button{padding:0}.pick{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}</style>
 <section><h2 id="logt">Log a round</h2>
-<div class="g"><label>Score<input id="score" inputmode="numeric"></label><label>Holes<select id="holes"><option>18<option>9</select></label><label>Course<select id="where"><option value="home">Home course<option value="away">Away</select></label><label>Course name<input id="course" placeholder="Optional"></label><label>Date (blank is today)<input id="date" type="date"></label><label>Arccos score<input id="arc" inputmode="numeric" placeholder="Optional"></label></div>
+<div class="g"><label>Score<input id="score" inputmode="numeric"></label><label>Holes<select id="holes"><option>18<option>9</select></label><label>Course<select id="where"><option value="home">Home course<option value="away">Away</select></label><label id="ninesl">Nines at North Ranch<select id="nines"><option value="">Not set<option value="VO">Valley, Oaks<option value="OL">Oaks, Lakes<option value="LV">Lakes, Valley</select></label><label>Course name<input id="course" placeholder="Optional"></label><label>Date (blank is today)<input id="date" type="date"></label><label>Arccos score<input id="arc" inputmode="numeric" placeholder="Optional"></label></div>
 <h3 style="margin-top:22px">Tap each hole with a double or worse</h3><div class="hs" id="hs"></div>
 <style>#mh button{height:56px;line-height:1.1}#mh small{display:block;font-size:13px;color:inherit}#mh [data-r="3"]{background:var(--land);color:#fff}#mh [data-r="2"]{background:#f6c62f;color:#10251f}#mh [data-r="1"]{background:#b02c1b;color:#fff}</style>
 <h3 style="margin-top:22px">Mental rating by hole</h3><p class="m">Were you committed to each shot, whatever the score? Tap once for good, twice for OK, three times for lost, four to clear.</p><div class="hs" id="mh"></div>
@@ -58,6 +58,16 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <section><h2>Speed stick</h2><p>Follow the program that came with your stick, two or three days a week with a rest day between. Log your best driver swing and how straight you're hitting it.</p>
 <div class="g"><label>Best driver speed, mph<input id="mph" inputmode="decimal"></label><label>Fairways out of 14<input id="fw" inputmode="numeric" placeholder="Trackman gate"></label></div><p style="margin-top:12px"><button class="go" id="saves">Save session</button></p><div id="speeds"></div></section>
 <section><h2>Wedge carries</h2><p>Average carry in yards from Trackman, five balls per box. Saves as you go.</p><table><thead><tr><th>Club<th>Hip high<th>Chest high<th>Full</tr></thead><tbody id="wm"></tbody></table></section>
+</div>
+<div id="v-course" hidden>
+<style>#crh button{height:54px;line-height:1.1}#crh small{display:block;font-size:12px;color:inherit}#crp{padding-left:20px;margin:12px 0}#crp li{padding:5px 0}#crg{font-weight:600}#crm{width:100%;min-height:76px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}</style>
+<section><h2>North Ranch plan</h2><div class="g"><label>Nines<select id="crr"><option value="VO">Valley, Oaks<option value="OL">Oaks, Lakes<option value="LV">Lakes, Valley</select></label><label>Tees<select id="crt"><option>III<option>II<option>Oak Leaf</select></label></div><p id="crs" style="margin-top:14px"></p></section>
+<section><div class="hs" id="crh"></div>
+<div class="row" style="justify-content:space-between;margin-top:18px;flex-wrap:nowrap"><button id="crprev" aria-label="Previous hole">←</button><h2 id="crn" style="margin:0;text-align:center"></h2><button id="crnext" aria-label="Next hole">→</button></div>
+<p id="crd" style="margin-top:10px"></p><ol id="crp"></ol><p id="crg"></p><p class="m" id="crw"></p>
+<label style="margin-top:12px">Your notes: trouble, best miss, carries<textarea id="crm" maxlength="300"></textarea></label></section>
+<section><h2>Your distances</h2><p class="m">Normal shots, not your best ones. The plan changes as you edit these. Only the driver, 3-hybrid and 7-iron come from Arccos so far; the rest are estimates. Leave a club blank if you don't carry it.</p><div class="g" id="crc"></div></section>
+<section><p class="m">Yardages, ratings and stroke indexes come from public scorecards that match each other. Elevation comes from survey data. Bunkers and greens moved in the 2024 renovation, so the plan does not know them: add what you know to each hole.</p></section>
 </div>
 <div id="v-swing" hidden>
 <style>#swpics{display:grid;gap:8px;margin:12px 0}#swpics figure{margin:0}.pic{position:relative;background:var(--soft);border-radius:8px;overflow:hidden}.pic img{display:block;width:100%;-webkit-touch-callout:none;user-select:none}.pic svg{position:absolute;inset:0;width:100%;height:100%}.pic p{padding:24px 12px}figcaption{font-size:14px;padding-top:6px}#swpos button{padding:0 11px}#swthumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#swthumbs img{width:100%;height:120px;object-fit:contain;background:var(--soft)}</style>
@@ -83,11 +93,11 @@ label{display:block;font-size:14px;font-weight:500}label>input,label>select{marg
 <section><h2>Trouble holes at home</h2><div id="th"></div></section>
 <section><h2>How bad chips happen</h2><div id="cp"></div><h3 style="margin-top:22px">Bad chips by hole at home</h3><div id="chh"></div></section>
 <section><h2>Trips and backup</h2><div class="g"><label>First Bandon day<input type="date" id="trip"></label></div><h3 style="margin-top:22px">Back up</h3><p class="m">Your data is only on this phone. Save a copy to Files or email it to yourself every couple of weeks.</p><p id="saved"></p><div class="row"><button class="go" id="share">Save backup</button><button id="copy">Copy backup</button></div>
-<h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div><p class="m" style="margin-top:22px">Version 6</p></section>
+<h3 style="margin-top:22px">Restore</h3><p class="m">Paste a backup, or choose the file. It adds to what is here and replaces matching entries.</p><label>Backup text<input id="paste" autocomplete="off"></label><div class="row" style="margin-top:12px"><button id="rest">Restore pasted text</button><label style="flex:1 1 220px">Backup file<input id="file" type="file" accept=".json,application/json,text/plain" style="padding-top:9px"></label></div><p class="m" style="margin-top:22px">Version 7</p></section>
 </div>
 </main>
-<style>nav{position:fixed;inset:auto 0 0;background:var(--sea);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav div{display:flex;max-width:900px;margin:auto}nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:18px 0;font-weight:600;font-size:15px}nav a[aria-current]{background:#f6c62f;color:#10251f}#toast{position:fixed;left:16px;right:16px;bottom:76px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;z-index:6}#toast button{background:none;border:0;font-weight:600;text-decoration:underline}</style>
-<nav><div><a href="#today">Today</a><a href="#log">Log</a><a href="#practice">Practice</a><a href="#swing">Swing</a><a href="#progress">Progress</a></div></nav>
+<style>nav{position:fixed;inset:auto 0 0;background:var(--sea);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav div{display:flex;max-width:900px;margin:auto}nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:18px 0;font-weight:600;font-size:14px}nav a[aria-current]{background:#f6c62f;color:#10251f}#toast{position:fixed;left:16px;right:16px;bottom:76px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;z-index:6}#toast button{background:none;border:0;font-weight:600;text-decoration:underline}</style>
+<nav><div><a href="#today">Today</a><a href="#log">Log</a><a href="#practice">Practice</a><a href="#course">Course</a><a href="#swing">Swing</a><a href="#progress">Progress</a></div></nav>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 <script src="store.js"></script>
 <script>
@@ -110,7 +120,8 @@ const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const steps=[['rec','Tee shots that left no clear shot'],['pen','Penalty strokes'],['p3','Three-putts'],['p8','Missed putts inside 10 feet'],['gir','Greens in regulation'],['short','Greens missed short'],['uc','Up-and-down chances'],['um','Up-and-downs made']];
 const opts={lie:['Tight','Rough','Sand'],club:['58°','54°','AW','PW','7-9 iron','Putter'],res:['Chunk','Thin','Short','Long','Offline']};
 const ML=['not rated','Lost','OK','Good'];const blank=()=>({dbl:[],chips:[],c:{},m:{},h:null,lie:'Tight',club:'58°'});let F=blank();
-const fields=['score','holes','where','course','date','arc'];
+const fields=['score','holes','where','course','date','arc','nines'];
+const HN=(r,n)=>{const k={V:'Valley',O:'Oaks',L:'Lakes'}[(r.nines||'')[n>9?1:0]];return k?`${k} ${(n-1)%9+1}`:'Hole '+n};
 const keep=()=>{try{localStorage.setItem('draft',JSON.stringify({F,edit,v:fields.map(i=>$(i).value)}))}catch(e){}};
 function form(){$('hs').innerHTML=Array.from({length:18},(_,i)=>`<button data-h="${i+1}" aria-pressed="${F.dbl.includes(i+1)}">${i+1}</button>`).join('');
  $('steps').innerHTML=steps.map(([k,t])=>`<div class="st">${t}<span><button data-s="${k}" data-d="-1" aria-label="Less: ${t}">−</button><output>${F.c[k]||0}</output><button data-s="${k}" data-d="1" aria-label="More: ${t}">+</button></span></div>`).join('');
@@ -118,7 +129,7 @@ function form(){$('hs').innerHTML=Array.from({length:18},(_,i)=>`<button data-h=
  $('ch').innerHTML=Array.from({length:18},(_,i)=>`<button data-g="h" data-o="${i+1}" aria-label="Chip on hole ${i+1}" aria-pressed="${F.h===i+1}">${i+1}</button>`).join('');
  for(const g in opts)$(g).innerHTML=opts[g].map(o=>`<button data-g="${g}" data-o="${o}" ${g!=='res'?`aria-pressed="${F[g]===o}"`:''}>${g==='res'?'+ ':''}${o}</button>`).join('');
  $('chips').innerHTML=F.chips.map((c,i)=>`<button data-x="${i}" aria-label="Remove">${c.h?`Hole ${+c.h}: `:''}${E(c.lie)}, ${E(c.club)}, ${E(c.res)} ×</button>`).join('');
- $('logt').textContent=edit?'Edit round':'Log a round';keep()}
+ $('ninesl').hidden=$('where').value!=='home';$('logt').textContent=edit?'Edit round':'Log a round';keep()}
 $('v-log').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.h){const h=+d.h;F.dbl=F.dbl.includes(h)?F.dbl.filter(x=>x!==h):[...F.dbl,h]}
  else if(d.m){const r=+(F.m[d.m]||0);if(r===1)delete F.m[d.m];else F.m[d.m]=r?r-1:3}
@@ -130,13 +141,13 @@ $('v-log').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  const sel=d.m?`[data-m="${d.m}"]`:d.h?`[data-h="${d.h}"]`:d.s?`[data-s="${d.s}"][data-d="${d.d}"]`:d.g?`[data-g="${d.g}"][data-o="${d.o}"]`:null;form();if(sel)$('v-log').querySelector(sel)?.focus({preventScroll:true})});
 fields.forEach(i=>$(i).addEventListener('input',keep));
 function reset(){F=blank();edit=null;['score','course','date','arc'].forEach(i=>$(i).value='');form()}
-$('clear').onclick=reset;
+$('clear').onclick=reset;$('where').addEventListener('change',form);
 $('save').onclick=async()=>{const s=num('score',25,200),a=num('arc',25,200),c=F.c,h=+$('holes').value;
  if(!s)return toast('Enter your score first');if(Number.isNaN(a))return toast('Check the Arccos score');
  if((c.um||0)>(c.uc||0))return toast('Up-and-downs made is more than chances');if((c.gir||0)+(c.short||0)>h)return toast('Greens hit plus missed short is more than the holes played');
  if(F.dbl.length>h)return toast('More doubles than holes played');
  const old=S.rounds.find(x=>x.id===edit);
- if(await put('rounds',edit||nid(),{date:$('date').value||iso(),score:s,holes:h,where:$('where').value,course:$('course').value.trim().slice(0,60),arc:a,dbl:F.dbl,chips:F.chips,c:{...c},m:{...F.m},at:old?.at||Date.now()})){reset();toast('Round saved')}};
+ if(await put('rounds',edit||nid(),{date:$('date').value||iso(),score:s,holes:h,where:$('where').value,nines:$('where').value==='home'?$('nines').value:'',course:$('course').value.trim().slice(0,60),arc:a,dbl:F.dbl,chips:F.chips,c:{...c},m:{...F.m},at:old?.at||Date.now()})){reset();toast('Round saved')}};
 /* stats */
 const val={dbl:r=>(r.dbl||[]).length,chip:r=>(r.chips||[]).length};
 const per=(rs,k)=>{const h=rs.reduce((a,r)=>a+ +r.holes,0);return h?rs.reduce((a,r)=>a+(val[k]?val[k](r):+(r.c||{})[k]||0),0)/h*18:null};
@@ -175,9 +186,9 @@ function progress(){const rs=sorted('rounds'),l5=rs.slice(0,5),b=set().baseline|
  $('idxs').innerHTML=sorted('index').slice(0,6).map(x=>line('index',x,`<b class="n" style="font-size:24px">${f1(+x.v)}</b>`)).join('');
  $('leaks').innerHTML='<div class="k" style="border:0"><span></span><small>Arccos start</small><small>Last 5</small><small>July goal</small></div>'+[['dbl','Doubles or worse',3.5],['chip','Bad chips',null],['rec','Tee trouble',2.3],['p3','Three-putts',1.5],['p8','Missed inside 10 ft',null],['gir','Greens hit',8],['short','Missed short',3.5]].map(([k,t,g])=>`<div class="k"><span>${t}</span><span class="n">${f1(b[k]??null)}</span><span class="n">${f1(per(l5,k))}</span><span class="n">${f1(g)}</span></div>`).join('')+'<p class="m" style="margin-top:10px">Arccos start is your last 10 Arccos rounds as of Dec 24. It has tracking errors, so your own log takes over from here.</p>';
  $('ha').innerHTML=rs.length?'<div class="k" style="border:0"><span></span><small>Home</small><small>Away</small><small></small></div>'+[['dbl','Doubles or worse'],['chip','Bad chips'],['rec','Tee trouble'],['gir','Greens hit']].map(([k,t])=>`<div class="k"><span>${t}</span><span class="n">${f1(per(home,k))}</span><span class="n">${f1(per(away,k))}</span><span></span></div>`).join(''):'<p class="m">Fills in once you log rounds.</p>';
- const h={},c={},q={};home.forEach(r=>(r.chips||[]).forEach(x=>{if(x.h){const k='Hole '+(+x.h);q[k]=(q[k]||0)+1}}));const mt={1:[0,0],2:[0,0],3:[0,0]},ml={};rs.forEach(r=>Object.entries(r.m||{}).forEach(([n,v])=>{if(!mt[v])return;mt[v][0]++;if((r.dbl||[]).includes(+n))mt[v][1]++;if(+v===1&&r.where==='home')ml['Hole '+(+n)]=(ml['Hole '+(+n)]||0)+1}));
+ const h={},c={},q={};home.forEach(r=>(r.chips||[]).forEach(x=>{if(x.h){const k=HN(r,+x.h);q[k]=(q[k]||0)+1}}));const mt={1:[0,0],2:[0,0],3:[0,0]},ml={};rs.forEach(r=>Object.entries(r.m||{}).forEach(([n,v])=>{if(!mt[v])return;mt[v][0]++;if((r.dbl||[]).includes(+n))mt[v][1]++;if(+v===1&&r.where==='home'){const k=HN(r,+n);ml[k]=(ml[k]||0)+1}}));
  const mn=mt[1][0]+mt[2][0]+mt[3][0];$('mg').innerHTML=mn?'<div class="k" style="border:0"><span></span><small>Holes</small><small>Doubles</small><small>Rate</small></div>'+[3,2,1].map(v=>`<div class="k"><span>${ML[v]}</span><span class="n">${mt[v][0]}</span><span class="n">${mt[v][1]}</span><span class="n">${mt[v][0]?Math.round(mt[v][1]/mt[v][0]*100)+'%':'–'}</span></div>`).join('')+'<p class="m" style="margin-top:10px">How often you make double or worse at each rating, across all rounds.</p>':'<p class="m">Rate your holes in Log to see how focus affects your doubles.</p>';$('mhh').innerHTML=bars(ml,'Home holes you rate as lost will rank here.');
- $('chh').innerHTML=bars(q,'The home holes where you miss chips will rank here.');home.forEach(r=>(r.dbl||[]).forEach(x=>h['Hole '+x]=(h['Hole '+x]||0)+1));rs.forEach(r=>(r.chips||[]).forEach(x=>{const k=x.lie+' '+x.res.toLowerCase();c[k]=(c[k]||0)+1}));
+ $('chh').innerHTML=bars(q,'The home holes where you miss chips will rank here.');home.forEach(r=>(r.dbl||[]).forEach(x=>{const k=HN(r,x);h[k]=(h[k]||0)+1}));rs.forEach(r=>(r.chips||[]).forEach(x=>{const k=x.lie+' '+x.res.toLowerCase();c[k]=(c[k]||0)+1}));
  $('th').innerHTML=bars(h,'The holes where you make doubles will rank here.');$('cp').innerHTML=bars(c,'Your most common lie and miss will rank here.');
  if(document.activeElement!==$('trip'))$('trip').value=set().trip||'';
  $('rounds').innerHTML=rs.map(r=>`<div class="l"><span><b>${+r.score}</b> ${r.where==='home'?'home':E(r.course||'away')}, ${+r.holes} holes, ${val.dbl(r)} doubles<br><small>${nice(r.date)}${r.arc!=null&&+r.arc!==+r.score?`. Arccos says ${+r.arc}, so fix that round there.`:''}</small></span><span class="row" style="flex-wrap:nowrap"><button data-ed="${E(r.id)}">Edit</button><button data-del="${E(r.id)}">Delete</button></span></div>`).join('')||'<p class="m">No rounds yet. Your first one goes here.</p>'}
@@ -194,7 +205,7 @@ function head(){const x=sorted('index')[0],n=x?+x.v:null,trip=set().trip,d=trip?
  $('ttl').textContent=n==null?'Road to single digits':n<10?`${f1(n)}, single digits`:`${f1(n)} now, ${(n-9.9).toFixed(1)} to go`;
  $('sub').textContent=d>0?`${d} days to Bandon`:ready?'Goal: 9.9 by the end of 2027':'Loading your numbers'}
 function all(){goals=set().goals||base;head();hero();today();practice();progress()}
-function route(){const v=['today','log','practice','swing','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('nav a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==v;k===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}}
+function route(){const v=['today','log','practice','course','swing','progress'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('nav a')){const k=a.hash.slice(1);$('v-'+k).hidden=k!==v;k===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 try{const d=JSON.parse(localStorage.getItem('draft'));if(d){F={...blank(),...d.F};edit=d.edit;fields.forEach((k,i)=>{if(d.v[i])$(k).value=d.v[i]})}}catch(e){}
 form();route();all();const ro=new ResizeObserver(hero);ro.observe($('hole'));
@@ -216,4 +227,4 @@ function restore(t){let d;try{d=JSON.parse(t.trim())}catch(e){return toast('That
 $('rest').onclick=()=>restore($('paste').value);$('file').onchange=async e=>{const f=e.target.files[0];if(f)restore(await f.text());e.target.value=''};
 }
 </script>
-<script src="swing.js"></script></body></html>
+<script src="course.js"></script><script src="swing.js"></script></body></html>
