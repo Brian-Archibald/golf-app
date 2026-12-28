@@ -150,7 +150,7 @@
   }
   function shape() {
     let hi = null, lo = null, n = 0, flat = 0, steep = 0; g.kind.forEach((k, i) => { if (k !== 3) return; const p = [g.x0 + i % g.nx * g.st, g.y0 + (i / g.nx | 0) * g.st, g.zz[i]], s = Math.hypot(g.sx[i], g.sy[i]) * 100; n++; if (s < 3) flat++; if (s >= 5) steep++; if (!hi || p[2] > hi[2]) hi = p; if (!lo || p[2] < lo[2]) lo = p; });
-    const m = [V.mx, V.my]; $('gshape').innerHTML = `Highest point: <b>${where(hi, m)}</b>. Lowest: <b>${where(lo, m)}</b>, ${((hi[2] - lo[2]) * 3).toFixed(1)} ft below. About ${Math.round(flat / n * 100)}% of the green slopes under 3%, where a pin and a putt are both manageable. ${Math.round(steep / n * 100)}% is 5% or steeper, mostly at the edges.`;
+    const m = [V.mx, V.my]; $('gshape').innerHTML = `Highest point: <b>${where(hi, m)}</b>. Lowest: <b>${where(lo, m)}</b>, ${((hi[2] - lo[2]) * 3).toFixed(1)} ft below. About ${Math.round(flat / n * 100)}% of the green slopes under 3%, where a pin and a putt are both manageable. ${Math.round(steep / n * 100)}% is 5% or steeper.`;
   }
   function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; pin = [...g.pin]; ball = null; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; paint(); shape(); read(); leaves(); if ($('gflow').checked) startFlow(); }
   function show() { if (!$('v-green').hidden) open(g?.id && all[g.id] ? g.id : Object.keys(all)[0]); }
