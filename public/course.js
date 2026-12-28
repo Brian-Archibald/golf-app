@@ -9,7 +9,7 @@
     O: { name: 'Oaks', par: [4,4,5,3,4,5,4,3,4], up: [-23,-42,-56,-27,45,44,7,9,0],
       III: [243,352,485,163,331,435,352,145,362], II: [277,392,515,183,362,471,364,165,422], 'Oak Leaf': [315,402,532,192,421,485,401,186,431],
       end: { 1: ['III', 185] },
-      note: { 1: () => 'Left of the fairway bunkers, the fairway ends in a hazard. The limit below is for that line.', 6: () => 'One course reviewer found the driving area so tight that a 7-iron was the play. If that matches what you see, treat it as a three-shot hole with irons.' } },
+      note: { 1: t => { const k = { III: 0, II: 34, 'Oak Leaf': 72 }[t]; return `Left of the fairway bunkers is the line. Measured on the Arccos map: bunkers from about ${150 + k} to ${165 + k} yards, then trees across the left side at about ${193 + k}. Right of the bunkers is dirt and small trees from about ${158 + k}. At the green, the front bunkers start at ${197 + k} and take ${214 + k} to carry. The limit below stays 8 yards short of the trees.`; }, 6: () => 'One course reviewer found the driving area so tight that a 7-iron was the play. If that matches what you see, treat it as a three-shot hole with irons.' } },
     L: { name: 'Lakes', par: [4,4,3,5,4,5,4,3,4], up: [-66,-58,-34,-64,23,45,59,-22,63],
       III: [414,382,181,517,383,471,342,164,361], II: [434,407,216,555,408,487,366,214,386], 'Oak Leaf': [462,415,228,581,415,493,382,235,386],
       note: {
@@ -95,6 +95,7 @@
     $('cro').innerHTML = act ? `<b>Your play${act.w === 'Any time' ? '' : ' for ' + act.w.toLowerCase()}</b>${act.n ? ': ' + esc(act.n) : ''}. The app would start with ${app.steps[0].replace(/^Play it as \d+ yards: /, '').replace(/^Plays \d+, past your 3-wood\. /, '')}` : '';
     $('crl').innerHTML = mine(o).map((x, i) => `<div class="l"><span><b>${esc(x.w)}: ${esc(x.c)}</b>${x === act ? ' (in use)' : ''}${x.n ? `<br><small>${esc(x.n)}</small>` : ''}</span><button data-i="${i}">Delete</button></div>`).join('');
     $('crk').textContent = `For ${o.label} from ${s.t}.`;
+    $('crgr').hidden = !greenFor(o.id); $('crgr').onclick = () => openGreen(o.id);
     const en = $('cre'); if (document.activeElement !== en) en.value = endOf(o) || ''; $('crel').hidden = o.par === 3; $('crex').textContent = endOf(o) && !ends[o.id] ? 'This number is an estimate. Replace it with the real one.' : '';
     const cs = Object.keys(START).filter(c => clubs[c]); if ($('crpc').length !== cs.length) $('crpc').innerHTML = cs.map(c => `<option>${c}</option>`).join('');
     const m = $('crm'); m.dataset.id = o.id; if (document.activeElement !== m) m.value = notes[o.id] || '';

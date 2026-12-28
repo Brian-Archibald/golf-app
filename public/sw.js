@@ -1,6 +1,6 @@
 // Opens from the saved copy, then refreshes that copy in the background when online.
-const CACHE = 'golf-12';
-const FILES = ['./', 'store.js', 'swing.js', 'courses.js', 'course.js', 'fonts.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
+const CACHE = 'golf-13';
+const FILES = ['./', 'store.js', 'swing.js', 'courses.js', 'course.js', 'green.js', 'fonts.css', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'fonts/barlow-400.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/condensed-600.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
