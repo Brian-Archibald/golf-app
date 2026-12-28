@@ -237,7 +237,7 @@
   $('gnew').onclick = () => { if (trip) return toast('Finish this putt first'); const any = () => { const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), a = Math.min(...xs), b = Math.min(...ys); return [a + Math.random() * (Math.max(...xs) - a), b + Math.random() * (Math.max(...ys) - b)]; }, clear = p => [0, 1, 2, 3].every(i => g.on(p[0] + 3 * Math.cos(i * 1.571), p[1] + 3 * Math.sin(i * 1.571))); for (let n = 0; n < 900; n++) { const p = any(), b = any(), d = Math.hypot(p[0] - b[0], p[1] - b[1]); if (g.on(...p) && g.on(...b) && clear(p) && Math.hypot(g.gx(...p), g.gy(...p)) < .032 && d > 2.7 && d < 15) { pin = p; ball = b; read(); if (sol) { leaves(); return look(); } } } };
   for (const i of ['gball', 'gpin']) $(i).onclick = () => { tap = i.slice(1); press(['gball', 'gpin'], i); };
   $('gflow').onchange = () => $('gflow').checked ? startFlow() : frame();
-  $('gsp').onchange = () => { try { localStorage.setItem('golf-stimp', $('gsp').value); } catch (e) {} read(); leaves(); };
+  $('gsp').onchange = () => { try { localStorage.setItem('golf-stimp', $('gsp').value); } catch (e) {} if (!g?.h) return; read(); leaves(); };
   $('groll').onclick = () => play(path);
   $('gsoft').oninput = $('gcmp').onchange = read;
   $('gstep').oninput = e => { if (!path) return; roll = { of: path, t: e.target.value / 100 * path.t, hold: true }; frame(); go(); };
@@ -276,7 +276,7 @@
   try { const v = localStorage.getItem('golf-stimp'); if (v) $('gsp').value = v; } catch (e) {}
   $('gkey').innerHTML = ['0-1%', '1-2%', '2-3%', '3-4%', '4-5%', '6%+'].map((t, i) => `<span><i style="background:rgb(${SCALE[i][1]})"></i>${t}</span>`).join('');
   store.collection('settings').onSnapshot(q => {
-    const now = {}; for (const d of q.docs) if (d.id.startsWith('green-')) { const x = d.data(); now[x.id] = x; }
+    const now = {}; for (const d of q.docs) if (d.id.startsWith('green-') && d.id !== 'green-speeds') { const x = d.data(); now[x.id] = x; }
     const a = Object.keys(now).join(), same = a === Object.keys(all).join() && Object.keys(all).length; all = now; stamp++; if (same) return;
     $('gpick').innerHTML = Object.values(all).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''); $('gpl').hidden = !a; show();
   });

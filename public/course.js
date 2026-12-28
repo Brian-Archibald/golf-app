@@ -117,7 +117,7 @@
     if (!$('crc').contains(document.activeElement)) $('crc').innerHTML = Object.keys(START).map((c, i) => `<label>${c}<input id="cl-${i}" data-c="${c}" inputmode="numeric" placeholder="Not carried" value="${clubs[c] || ''}"></label>`).join('');
   }
   // For the practice round: your clubs, and the first club in your plan from III.
-  window.golfClubs = () => clubs;
+  window.golfClubs = () => clubs; window.courseList = all18; window.courseNow = () => s.c; $('crspd').onclick = () => openSpeed(s.c);
   const onIII = (id, f) => { const n = NINES[id[0]], i = id.slice(1) - 1, was = s; if (!n) return null; s = { ...s, c: 'NR', t: 'III', r: id[0] + (id[0] === 'O' ? 'L' : id[0] === 'L' ? 'V' : 'O') }; try { return f(at(i + 1)); } finally { s = was; } };
   window.holePar = id => onIII(id, o => o.par) || 4;
   window.holePlan = id => onIII(id, o => active(o)?.c || (o.par === 3 ? null : teeClub(o)));
