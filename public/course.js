@@ -8,10 +8,19 @@
       note: { 1: t => { const k = { 'Oak Leaf': 0, II: 23, III: 33 }[t]; return `Turns left. An older map shows bunkers right at ${195 - k} to ${212 - k} yards and left at ${189 - k} to ${207 - k}.`; }, 5: () => 'A barranca was restored in the approach area. Know the carry before you pick a club.', 9: () => 'Hazards were placed to make you choose a side off the tee.' } },
     O: { name: 'Oaks', par: [4,4,5,3,4,5,4,3,4], up: [-23,-42,-56,-27,45,44,7,9,0],
       III: [243,352,485,163,331,435,352,145,362], II: [277,392,515,183,362,471,364,165,422], 'Oak Leaf': [315,402,532,192,421,485,401,186,431],
-      note: { 1: () => 'New bunkering since the renovation.' } },
+      note: { 1: () => 'New bunkering since the renovation.', 6: () => 'One course reviewer found the driving area so tight that a 7-iron was the play. If that matches what you see, treat it as a three-shot hole with irons.' } },
     L: { name: 'Lakes', par: [4,4,3,5,4,5,4,3,4], up: [-66,-58,-34,-64,23,45,59,-22,63],
       III: [414,382,181,517,383,471,342,164,361], II: [434,407,216,555,408,487,366,214,386], 'Oak Leaf': [462,415,228,581,415,493,382,235,386],
-      note: { 1: () => 'Turns left late, past your driver.', 2: () => 'Water along the right for the last 80 yards. Miss left.' } }
+      note: {
+        1: () => 'Club tip: hazard down the right, big oak on the left.',
+        2: () => 'Club tip: water right. The fairway climbs in the landing area, so decide on a 185 to 210 yard tee shot. Miss left.',
+        3: () => 'Club tip: downhill, big green with hard slopes. Par is a good score.',
+        4: () => 'Club tip: safe drive is left, hazard right. Lay up to the top of the hill. Bunkers front and back right.',
+        5: () => 'Club tip: uphill into the usual wind, so take 2 or 3 more clubs. False front, pot bunker left, three tiers.',
+        6: () => 'Club tip: uphill into the wind, water left. One more club to the raised green.',
+        7: () => 'Club tip: wide fairway, slight turn right. Bunkers right, and a miss left is a hard up and down. Stay below the hole.',
+        8: () => 'Club tip: club choice decides it. Take the longer one.',
+        9: () => 'Club tip: uphill, one more club. Three tiers, big bunker front left.' } }
   };
   const ROUTES = {
     VO: { n: 'VO', si: [3,5,15,1,13,7,9,17,11,10,2,12,16,4,6,8,18,14], cr: { III: [69.7,125], II: [72,131], 'Oak Leaf': [73.8,135] } },
@@ -55,7 +64,7 @@
     $('crd').textContent = `Par ${o.par}, ${o.yds} yards, stroke index ${ROUTES[s.r].si[s.h - 1]}. ${o.up ? `${o.up > 0 ? 'Up' : 'Down'} ${Math.abs(o.up)} feet, so it plays about ${p.pl}.` : 'Level.'}`;
     $('crp').innerHTML = p.steps.map(x => `<li>${x}</li>`).join('');
     $('crg').textContent = p.t > o.par ? `Target ${p.t}. Bogey is a good score here; the job is no double.` : `Target ${p.t}. A real par chance.`;
-    $('crw').textContent = o.note ? o.note + ' Check this one yourself.' : ''; $('crw').hidden = !o.note;
+    $('crw').textContent = o.note ? o.note + (o.k === 'L' ? '' : ' Check this one yourself.') : ''; $('crw').hidden = !o.note;
     const m = $('crm'); m.dataset.id = o.id; if (document.activeElement !== m) m.value = notes[o.id] || '';
     if (!$('crc').contains(document.activeElement)) $('crc').innerHTML = Object.keys(START).map((c, i) => `<label>${c}<input id="cl-${i}" data-c="${c}" inputmode="numeric" placeholder="Not carried" value="${clubs[c] || ''}"></label>`).join('');
   }
