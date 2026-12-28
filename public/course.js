@@ -95,7 +95,7 @@
     $('cro').innerHTML = act ? `<b>Your play${act.w === 'Any time' ? '' : ' for ' + act.w.toLowerCase()}</b>${act.n ? ': ' + esc(act.n) : ''}. The app would start with ${app.steps[0].replace(/^Play it as \d+ yards: /, '').replace(/^Plays \d+, past your 3-wood\. /, '')}` : '';
     $('crl').innerHTML = mine(o).map((x, i) => `<div class="l"><span><b>${esc(x.w)}: ${esc(x.c)}</b>${x === act ? ' (in use)' : ''}${x.n ? `<br><small>${esc(x.n)}</small>` : ''}</span><button data-i="${i}">Delete</button></div>`).join('');
     $('crk').textContent = `For ${o.label} from ${s.t}.`;
-    $('crgr').hidden = !greenFor(o.id); $('crgr').onclick = () => openGreen(o.id);
+    $('crgr').textContent = greenFor(o.id) ? 'Study this green' : 'Add this green'; $('crgr').onclick = () => greenFor(o.id) ? openGreen(o.id) : (location.hash = 'green', setTimeout(() => $('gfile').scrollIntoView({ block: 'center' }), 60));
     const en = $('cre'); if (document.activeElement !== en) en.value = endOf(o) || ''; $('crel').hidden = o.par === 3; $('crex').textContent = endOf(o) && !ends[o.id] ? 'This number is an estimate. Replace it with the real one.' : '';
     const cs = Object.keys(START).filter(c => clubs[c]); if ($('crpc').length !== cs.length) $('crpc').innerHTML = cs.map(c => `<option>${c}</option>`).join('');
     const m = $('crm'); m.dataset.id = o.id; if (document.activeElement !== m) m.value = notes[o.id] || '';
