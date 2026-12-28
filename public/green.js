@@ -14,7 +14,9 @@
       const x = d.x0 + i * st, y = d.y0 + j * st; kind.push(d.ok[j * nx + i] !== '1' ? 0 : inside(d.green, x, y) ? 3 : d.bunkers.some(b => inside(b, x, y)) ? 1 : 2);
     }
     const mix = (a, x, y) => { const u = Math.min(nx - 1.001, Math.max(0, (x - d.x0) / st)), v = Math.min(ny - 1.001, Math.max(0, (y - d.y0) / st)), i = u | 0, j = v | 0, p = u - i, q = v - j, k = j * nx + i; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + nx] * (1 - p) + a[k + nx + 1] * p) * q; };
-    return { ...d, zz: z, kind, sx, sy, h: (x, y) => mix(z, x, y), gx: (x, y) => mix(sx, x, y), gy: (x, y) => mix(sy, x, y), k: (x, y) => { const i = Math.round((x - d.x0) / st), j = Math.round((y - d.y0) / st); return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : kind[j * nx + i]; }, on: (x, y) => inside(d.green, x, y) };
+    // Water near the green, from the hole map.
+    const wet = []; if (d.hole) { let n = 0; d.hole.m.replace(/([a-z])(\d+)/g, (_, k, q) => { if (k === 'w') for (let i = n; i < n + +q; i++) { const x = d.hole.x0 + i % d.hole.nx + .5, y = d.hole.y0 + Math.floor(i / d.hole.nx) + .5; if (Math.hypot(x, y) < 60) wet.push([x, y]); } n += +q; }); }
+    return { ...d, wet, zz: z, kind, sx, sy, h: (x, y) => mix(z, x, y), gx: (x, y) => mix(sx, x, y), gy: (x, y) => mix(sy, x, y), k: (x, y) => { const i = Math.round((x - d.x0) / st), j = Math.round((y - d.y0) / st); return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : kind[j * nx + i]; }, on: (x, y) => inside(d.green, x, y) };
   }
   // A stimpmeter releases the ball at 6 feet a second, so green speed sets the drag.
   const drag = () => 4 / (2 * +$('gsp').value / 3);
@@ -94,7 +96,7 @@
   function flat(c) {
     const w = Math.ceil(V.w), h = Math.ceil(V.h), a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = w; a.height = b.height = h; const A = a.getContext('2d'), B = b.getContext('2d'), I = A.createImageData(w, h), J = B.createImageData(w, h);
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) { const X = V.mx + (x + .5 - V.w / 2) / V.s, Y = V.my - (y + .5 - V.h / 2) / V.s, gx = g.gx(X, Y), gy = g.gy(X, Y), l = 1 + Math.max(-.3, Math.min(.18, (gx * .8 - gy * .6) * 2)), m = color(Math.hypot(gx, gy) * 100); for (let q = 0; q < 3; q++) { I.data[k + q] = m[q] * l; J.data[k + q] = 255 * l > 255 ? 255 : 0; } I.data[k + 3] = 255; J.data[k + 3] = Math.abs(l - 1) * 200; }
-    A.putImageData(I, 0, 0); B.putImageData(J, 0, 0); c.fillStyle = '#466848'; c.fillRect(0, 0, V.w, V.h); c.fillStyle = '#ded0ac'; for (const q of g.bunkers) { trace(c, q); c.fill(); } c.drawImage(b, 0, 0); c.save(); trace(c, g.green); c.clip(); c.drawImage(a, 0, 0); c.restore();
+    A.putImageData(I, 0, 0); B.putImageData(J, 0, 0); c.fillStyle = '#466848'; c.fillRect(0, 0, V.w, V.h); c.fillStyle = '#5c8096'; for (const [x, y] of g.wet) { const p = V.to(x, y); c.beginPath(); c.arc(p[0], p[1], V.s * 1.05, 0, 7); c.fill(); } c.fillStyle = '#ded0ac'; for (const q of g.bunkers) { trace(c, q); c.fill(); } c.drawImage(b, 0, 0); c.save(); trace(c, g.green); c.clip(); c.drawImage(a, 0, 0); c.restore();
   }
   function paint(quick) {
     view(); base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; const c = base.getContext('2d'); c.scale(V.r, V.r);

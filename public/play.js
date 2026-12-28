@@ -47,7 +47,7 @@
     let b = V.to(ball), up = 0; if (fly) { const t = Math.min(1, fly.t), p = [ball[0] + (fly.to[0] - ball[0]) * t, ball[1] + (fly.to[1] - ball[1]) * t]; cx.beginPath(); for (let u = 0; u <= t; u += .03) { const q = V.to([ball[0] + (fly.to[0] - ball[0]) * u, ball[1] + (fly.to[1] - ball[1]) * u]); cx.lineTo(q[0], q[1] - 4 * fly.top * u * (1 - u) * V.s * .9); } cx.strokeStyle = '#ffffffcc'; cx.lineWidth = 2; cx.stroke(); b = V.to(p); up = 4 * fly.top * t * (1 - t) * V.s * .9; cx.beginPath(); cx.ellipse(b[0], b[1], 5, 3, 0, 0, 7); cx.fillStyle = '#0006'; cx.fill(); }
     cx.beginPath(); cx.arc(b[0], b[1] - up, 6 + up * .02, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.strokeStyle = '#10251f'; cx.lineWidth = 1.5; cx.stroke();
   }
-  const best = y => { const c = clubs().filter(([k]) => k !== 'Driver' || !n).sort((a, b) => a[1] - b[1]); return (c.find(([, d]) => d >= y - 3) || c.at(-1))[0]; };
+  const best = y => { const c = clubs().filter(([k]) => k !== 'Driver' || !n).sort((a, b) => a[1] - b[1]); return c.sort((a, b) => Math.abs(a[1] - y) - Math.abs(b[1] - y))[0][0]; };
   // Picks a club for the target, and how much of a swing to use when even the shortest club is too long.
   function choose() { const y = dist(ball, aim) * slope() / (LIE[n ? lie : 'tee'] || LIE.g)[0]; club = best(y); part = Math.max(15, Math.min(100, Math.round(y / golfClubs()[club] * 20) * 5)); if (part > 88) part = 100; }
   function text() {
@@ -60,7 +60,7 @@
   }
   const scores = () => { try { return JSON.parse(localStorage.getItem('golf-practice') || '{}'); } catch (e) { return {}; } };
   const fresh = () => { dots = []; $('pspread').textContent = ''; };
-  function next(first) { fresh(); lie = first ? 'g' : under(ball); if (lie !== 'green') { aim = first && dist(H.aim, ball) < dist(pin, ball) - 30 ? [...H.aim] : [...pin]; if (!first && dist(ball, pin) * slope() > Math.max(...clubs().filter(([c]) => c !== 'Driver').map(([, y]) => y)) + 8) { const m = Math.max(...clubs().filter(([c]) => c !== 'Driver').map(([, y]) => y)) / slope(), a = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]); aim = [ball[0] + Math.cos(a) * m, ball[1] + Math.sin(a) * m]; } choose(); if (first) { const p = holePlan(id); if (p && dist(H.aim, [0, 0]) > 1 && golfClubs()[p]) { club = p; part = 100; } } } text(); fit(); }
+  function next(first) { fresh(); lie = first ? 'g' : under(ball); if (lie !== 'green') { aim = first && dist(H.aim, ball) < dist(pin, ball) - 30 ? [...H.aim] : first ? [0, 0] : [...pin]; if (!first && dist(ball, pin) * slope() > Math.max(...clubs().filter(([c]) => c !== 'Driver').map(([, y]) => y)) + 8) { const m = Math.max(...clubs().filter(([c]) => c !== 'Driver').map(([, y]) => y)) / slope(), a = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]); aim = [ball[0] + Math.cos(a) * m, ball[1] + Math.sin(a) * m]; } choose(); if (first) { const p = holePlan(id); if (p && dist(H.aim, [0, 0]) > 1 && golfClubs()[p]) { club = p; part = 100; } } } text(); fit(); }
   function start() { ball = [...H.tee]; n = 0; log = []; fly = null; $('pdone').dataset.done = ''; $('pdone').textContent = ''; next(true); }
   function newPin() { for (let i = 0; i < 900; i++) { const xs = G.green.map(p => p[0]), ys = G.green.map(p => p[1]), a = Math.min(...xs), b = Math.min(...ys), p = [a + Math.random() * (Math.max(...xs) - a), b + Math.random() * (Math.max(...ys) - b)]; if ([0, 1, 2, 3].every(i => G.on(p[0] + 4 * Math.cos(i * 1.571), p[1] + 4 * Math.sin(i * 1.571))) && Math.hypot(G.gx(...p), G.gy(...p)) < .032) return pin = p; } }
   function land(s) {
