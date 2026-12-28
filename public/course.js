@@ -30,16 +30,25 @@
   };
   const START = { Driver: 201, '3-wood': 185, '3-hybrid': 183, '4-hybrid': 175, '5-iron': 155, '6-iron': null, '7-iron': 136, '8-iron': 126, '9-iron': 116, PW: null, AW: 100, '54°': 85, '58°': 70 };
   const WHEN = ['Any time', 'Morning or cool', 'Afternoon or warm', 'Tailwind', 'Into the wind', 'Firm ground', 'Soft ground'];
+  // Every course but North Ranch is one list of 18. Yours are stored on the phone and added to these.
+  let own = [];
+  const all18 = () => ({ ...COURSES, ...Object.fromEntries(own.map(c => [c.id, c])) }), C = () => s.c === 'NR' ? null : all18()[s.c];
+  const total = a => a.reduce((x, y) => x + y, 0), teesOf = () => C() ? Object.keys(C().yds) : TEES;
+  // First visit to a course starts from the tee closest to North Ranch III in length.
+  const tee0 = () => teesOf().includes(s.ts?.[s.c]) ? s.ts[s.c] : C() ? teesOf().sort((a, b) => Math.abs(total(C().yds[a]) - 6100) - Math.abs(total(C().yds[b]) - 6100))[0] : 'III';
+  const go = c => { s.c = c === 'NR' || all18()[c] ? c : 'NR'; s.t = tee0(); s.h = 1; };
   const today = () => new Date().toDateString();
-  let clubs = { ...START }, notes = {}, plays = {}, ends = {}, goal = 9.9, now = null, s = { r: 'VO', t: 'III', h: 1 };
-  try { const d = JSON.parse(localStorage.getItem('golf-course')); if (ROUTES[d?.r] && TEES.includes(d.t) && d.h >= 1 && d.h <= 18) s = d; if (s.on !== today() || !WHEN.includes(s.w)) s.w = ''; } catch (e) {}
+  let clubs = { ...START }, notes = {}, plays = {}, ends = {}, goal = 9.9, now = null, s = { c: 'NR', r: 'VO', t: 'III', h: 1, ts: {} };
+  try { const d = JSON.parse(localStorage.getItem('golf-course')); if (ROUTES[d?.r] && d.h >= 1 && d.h <= 18) s = { c: 'NR', ts: {}, ...d }; if (s.on !== today() || !WHEN.includes(s.w)) s.w = ''; } catch (e) {}
   // Your own play for a hole and tee: the one for today's conditions, else the any-time one.
   const mine = o => plays[o.id + '|' + s.t] || [], active = o => (s.w && mine(o).find(x => x.w === s.w)) || mine(o).find(x => x.w === 'Any time');
-  const at = h => { const k = s.r[h > 9 ? 1 : 0], i = (h - 1) % 9, n = NINES[k]; return { k, i, n, id: k + (i + 1), par: n.par[i], yds: n[s.t][i], up: n.up[i], note: n.note[i + 1]?.(s.t) }; };
+  const at = h => {
+    const c = C(); if (c) return { k: '', i: h - 1, id: s.c + ':' + h, label: `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], up: 0, len: t => c.yds[t]?.[h - 1] };
+    const k = s.r[h > 9 ? 1 : 0], i = (h - 1) % 9, n = NINES[k]; return { k, i, id: k + (i + 1), label: `${n.name} ${i + 1}`, len: t => n[t]?.[i], end: n.end?.[i + 1], par: n.par[i], yds: n[s.t][i], up: n.up[i], note: n.note[i + 1]?.(s.t) }; };
   // Shortest club that covers the distance; the driver is only used off the tee.
   const pick = d => Object.entries(clubs).filter(([c, y]) => c !== 'Driver' && y).sort((a, b) => a[1] - b[1]).find(([, y]) => y >= d - 2)?.[0];
   // Where the fairway runs out, moved to the tee being played. A saved number beats the built-in estimate; 0 means none.
-  const endOf = o => { const e = ends[o.id] || o.n.end?.[o.i + 1]; return e && e[1] ? e[1] + o.yds - o.n[e[0]][o.i] : null; };
+  const endOf = o => { const e = ends[o.id] || o.end; return e && e[1] && o.len(e[0]) ? e[1] + o.yds - o.len(e[0]) : null; };
   // Good shots run about 5% past normal, and warm, firm or downwind ones about 5% more.
   const reach = () => 1.05 + (['Afternoon or warm', 'Tailwind', 'Firm ground'].includes(s.w) ? .05 : 0);
   const teeClub = o => { const e = endOf(o); return e ? Object.entries(clubs).filter(([, y]) => y && y * reach() <= e).sort((a, b) => b[1] - a[1])[0]?.[0] || '58°' : 'Driver'; };
@@ -66,20 +75,26 @@
   const f = x => x.toFixed(0);
   function draw() {
     try { localStorage.setItem('golf-course', JSON.stringify(s)); } catch (e) {}
-    $('crw2').value = s.w; $('crr').value = s.r; $('crt').value = s.t;
-    const all = Array.from({ length: 18 }, (_, i) => { const o = at(i + 1); return { o, p: plan(o, active(o)) }; }), sum = g => all.reduce((a, x) => a + g(x), 0), [cr, sl] = ROUTES[s.r].cr[s.t];
+    const c = C(), names = teesOf();
+    if (!names.includes(s.t)) s.t = tee0();
+    const opts = Object.entries(all18()).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, x]) => `<option value="${esc(k)}">${esc(x.name)}</option>`).join('');
+    if ($('crcs').dataset.k !== opts) { $('crcs').innerHTML = '<option value="NR">North Ranch</option>' + opts; $('crcs').dataset.k = opts; }
+    const ts = names.map(t => `<option>${esc(t)}</option>`).join(''); if ($('crt').dataset.k !== ts) { $('crt').innerHTML = ts; $('crt').dataset.k = ts; }
+    $('crcs').value = s.c; $('crrl').hidden = !!c; $('crw2').value = s.w; $('crr').value = s.r; $('crt').value = s.t;
+    $('crfn').hidden = !!c; $('crfo').hidden = !c; $('cadel').hidden = !own.some(x => x.id === s.c); $('cadel').textContent = c ? `Delete ${c.name}` : '';
+    const all = Array.from({ length: 18 }, (_, i) => { const o = at(i + 1); return { o, p: plan(o, active(o)) }; }), sum = g => all.reduce((a, x) => a + g(x), 0), [cr, sl] = (c || ROUTES[s.r]).cr[s.t] || [];
     const far = all.filter(x => x.o.par === 4 && x.p.long).length, bog = all.filter(x => x.p.t > x.o.par).length;
-    $('crs').innerHTML = `<b>${sum(x => x.o.yds).toLocaleString('en-US')} yards, par ${sum(x => x.o.par)}</b><br>To play to ${goal}: about <b>${f(cr + goal * sl / 113)}</b>.${now ? ` To play to your ${now}: about ${f(cr + now * sl / 113)}.` : ''}<br>Par is the plan on ${18 - bog} holes, bogey on ${bog}. ${far ? `${far} of the par 4s ${far > 1 ? 'are' : 'is'} out of reach in two.` : 'Every par 4 is in reach in two.'}`;
+    $('crs').innerHTML = `<b>${sum(x => x.o.yds).toLocaleString('en-US')} yards, par ${sum(x => x.o.par)}</b>${cr && sl ? `<br>To play to ${goal}: about <b>${f(cr + goal * sl / 113)}</b>.` : ''}${cr && sl && now ? ` To play to your ${now}: about ${f(cr + now * sl / 113)}.` : ''}<br>Par is the plan on ${18 - bog} holes, bogey on ${bog}. ${far ? `${far} of the par 4s ${far > 1 ? 'are' : 'is'} out of reach in two.` : 'Every par 4 is in reach in two.'}`;
     $('crh').innerHTML = all.map((x, i) => `<button data-h="${i + 1}" aria-pressed="${s.h === i + 1}" aria-label="Hole ${i + 1}, plan ${x.p.t > x.o.par ? 'bogey' : 'par'}">${i + 1}<small>${x.p.t > x.o.par ? 'Bogey' : 'Par'}</small></button>`).join('');
     const { o, p } = all[s.h - 1], act = active(o), app = plan(o);
-    $('crn').textContent = `${s.h}. ${o.n.name} ${o.i + 1}`;
-    $('crd').textContent = `Par ${o.par}, ${o.yds} yards, stroke index ${ROUTES[s.r].si[s.h - 1]}. ${o.up ? `${o.up > 0 ? 'Up' : 'Down'} ${Math.abs(o.up)} feet, so it plays about ${p.pl}.` : 'Level.'}`;
+    $('crn').textContent = `${c ? o.label : s.h + '. ' + o.label}`;
+    $('crd').textContent = `Par ${o.par}, ${o.yds} yards, stroke index ${(c || ROUTES[s.r]).si?.[s.h - 1] ?? 'not entered'}. ${c ? '' : o.up ? `${o.up > 0 ? 'Up' : 'Down'} ${Math.abs(o.up)} feet, so it plays about ${p.pl}.` : 'Level.'}`;
     $('crp').innerHTML = p.steps.map(x => `<li>${x}</li>`).join('');
     $('crg').textContent = p.t > o.par ? `Target ${p.t}. Bogey is a good score here; the job is no double.` : `Target ${p.t}. A real par chance.`;
     $('crw').textContent = o.note ? o.note + (o.k === 'L' ? '' : ' Check this one yourself.') : ''; $('crw').hidden = !o.note;
     $('cro').innerHTML = act ? `<b>Your play${act.w === 'Any time' ? '' : ' for ' + act.w.toLowerCase()}</b>${act.n ? ': ' + esc(act.n) : ''}. The app would start with ${app.steps[0].replace(/^Play it as \d+ yards: /, '').replace(/^Plays \d+, past your 3-wood\. /, '')}` : '';
     $('crl').innerHTML = mine(o).map((x, i) => `<div class="l"><span><b>${esc(x.w)}: ${esc(x.c)}</b>${x === act ? ' (in use)' : ''}${x.n ? `<br><small>${esc(x.n)}</small>` : ''}</span><button data-i="${i}">Delete</button></div>`).join('');
-    $('crk').textContent = `For ${o.n.name} ${o.i + 1} from ${s.t}.`;
+    $('crk').textContent = `For ${o.label} from ${s.t}.`;
     const en = $('cre'); if (document.activeElement !== en) en.value = endOf(o) || ''; $('crel').hidden = o.par === 3; $('crex').textContent = endOf(o) && !ends[o.id] ? 'This number is an estimate. Replace it with the real one.' : '';
     const cs = Object.keys(START).filter(c => clubs[c]); if ($('crpc').length !== cs.length) $('crpc').innerHTML = cs.map(c => `<option>${c}</option>`).join('');
     const m = $('crm'); m.dataset.id = o.id; if (document.activeElement !== m) m.value = notes[o.id] || '';
@@ -93,14 +108,37 @@
   $('crpadd').onclick = () => { const o = at(s.h), id = o.id + '|' + s.t, w = $('crpw').value, x = { w, c: $('crpc').value, n: $('crpn').value.trim().slice(0, 120) }; setPlays(id, [...mine(o).filter(y => y.w !== w), x]); $('crpn').value = ''; toast(w === 'Any time' || w === s.w ? 'Your play is now the plan' : 'Saved. Choose ' + w + ' under Today to use it'); };
   $('crl').onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; const o = at(s.h), id = o.id + '|' + s.t, old = mine(o); setPlays(id, old.filter((_, j) => j !== +i)); toast('Deleted', () => setPlays(id, old)); };
   $('cre').onchange = e => { const o = at(s.h), t = e.target.value.trim(), v = t === '' ? 0 : +t; if (v && !(v >= 80 && v <= 400)) { e.target.value = endOf(o) || ''; return toast('Enter yards between 80 and 400'); } ends = { ...ends, [o.id]: [s.t, v] }; save('course-ends', { ends }); draw(); };
+  $('crcs').onchange = e => { flush(); go(e.target.value); s.on = today(); draw(); };
   $('crr').onchange = e => { s.r = e.target.value; draw(); };
-  $('crt').onchange = e => { s.t = e.target.value; draw(); };
+  $('crt').onchange = e => { s.t = e.target.value; s.ts = { ...s.ts, [s.c]: s.t }; draw(); };
   $('crh').onclick = e => { const b = e.target.closest('button'); if (b) { flush(); s.h = +b.dataset.h; draw(); } };
   $('crprev').onclick = () => { flush(); s.h = s.h > 1 ? s.h - 1 : 18; draw(); };
   $('crnext').onclick = () => { flush(); s.h = s.h < 18 ? s.h + 1 : 1; draw(); };
   const flush = () => { const m = $('crm'), v = m.value.trim().slice(0, 300), id = m.dataset.id; if (id && v !== (notes[id] || '')) { notes = { ...notes, [id]: v }; save('course-notes', { notes }); } m.blur(); };
   $('crm').onchange = flush;
   $('crc').onchange = e => { const c = e.target.dataset.c, v = e.target.value.trim() === '' && !/Driver|3-|4-/.test(c) ? null : +e.target.value; if (v !== null && !(v >= 20 && v <= 350)) { e.target.value = clubs[c] || ''; return toast('Enter yards between 20 and 350'); } clubs = { ...clubs, [c]: v }; save('clubs', { yards: clubs }); draw(); };
-  store.collection('settings').onSnapshot(q => { const g = id => q.docs.find(d => d.id === id)?.data(); clubs = { ...START, ...g('clubs')?.yards }; notes = g('course-notes')?.notes || {}; plays = g('course-plays')?.plays || {}; ends = g('course-ends')?.ends || {}; goal = g('main')?.goals?.at(-1)?.[1] || 9.9; draw(); });
+  if (s.on !== today() && s.c !== 'NR') { s.c = 'NR'; s.t = TEES.includes(s.ts.NR) ? s.ts.NR : 'III'; s.h = 1; }
+  store.collection('settings').onSnapshot(q => { const g = id => q.docs.find(d => d.id === id)?.data(); clubs = { ...START, ...g('clubs')?.yards }; notes = g('course-notes')?.notes || {}; plays = g('course-plays')?.plays || {}; ends = g('course-ends')?.ends || {}; own = g('courses')?.list || []; if (s.c !== 'NR' && !C()) go('NR'); goal = g('main')?.goals?.at(-1)?.[1] || 9.9; draw(); });
+  // Your own courses. The same name with another tee adds that tee.
+  const nums = id => ($(id).value.match(/\d+/g) || []).map(Number), saveOwn = l => { own = l; save('courses', { list: own }); };
+  $('capar').oninput = $('cayds').oninput = () => { $('cacnt').textContent = `${pars().length} pars, ${nums('cayds').length} yardages.`; };
+  const pars = () => [...$('capar').value.replace(/\D/g, '')].map(Number);
+  $('caadd').onclick = () => {
+    const name = $('caname').value.trim(), tee = $('catee').value.trim(), par = pars(), yds = nums('cayds'), rate = +$('carate').value, slope = +$('caslope').value;
+    if (!name || !tee) return toast('Add the course name and tee');
+    if (name.toLowerCase() === 'north ranch' || Object.values(COURSES).some(c => c.name.toLowerCase() === name.toLowerCase())) return toast('That course is already in the list');
+    if (par.length !== 18 || par.some(p => p < 3 || p > 6)) return toast(`Enter 18 pars. That was ${par.length}`);
+    if (yds.length !== 18 || yds.some(y => y < 50 || y > 700)) return toast(yds.length === 18 ? 'Each hole should be 50 to 700 yards' : `Enter 18 yardages. That was ${yds.length}`);
+    if ((rate || slope) && !(rate >= 55 && rate <= 82 && slope >= 55 && slope <= 155)) return toast('Check the rating and slope');
+    const old = own.find(c => c.name.toLowerCase() === name.toLowerCase()), id = old?.id || 'my-' + Date.now();
+    const c = { id, name: old?.name || name, par, yds: { ...old?.yds, [tee]: yds }, cr: { ...old?.cr } };
+    if (rate) c.cr[tee] = [rate, slope]; else delete c.cr[tee];
+    saveOwn([...own.filter(x => x.id !== id), c]); flush(); go(id); s.t = tee; s.ts = { ...s.ts, [id]: tee }; s.on = today();
+    ['caname', 'catee', 'carate', 'caslope', 'capar', 'cayds'].forEach(i => $(i).value = ''); $('cacnt').textContent = ''; $('cabox').open = false; draw(); toast('Course added'); scrollTo(0, 0);
+  };
+  $('cadel').onclick = () => { const old = own, id = s.c; saveOwn(own.filter(c => c.id !== id)); go('NR'); draw(); toast('Deleted', () => { saveOwn(old); go(id); draw(); }); };
+  // North Ranch is the default: another course stays picked for the day.
+  const reset = () => { if (s.on === today()) return; s.w = ''; if (s.c !== 'NR') go('NR'); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && s.on !== today() && (s.w || s.c !== 'NR')) { flush(); reset(); draw(); } });
   store.collection('index').onSnapshot(q => { now = q.docs.map(d => d.data()).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0))[0]?.v || null; draw(); });
 })();
