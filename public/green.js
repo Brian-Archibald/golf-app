@@ -3,7 +3,7 @@
   const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
   const G = 10.725, HOLE = .059, calm = matchMedia('(prefers-reduced-motion:reduce)');
   const SCALE = [[.5, [240, 244, 246]], [1.5, [117, 187, 249]], [2.5, [115, 192, 122]], [3.5, [235, 219, 126]], [4.5, [230, 159, 103]], [6, [214, 84, 80]]];
-  let all = {}, g = null, ball, pin, path = null, mine = null, sol = null, yaw = -.5, three = false, eye = false, tap = 'ball', roll = null, flow = [], base = null, raf = 0, hidden = null;
+  let all = {}, g = null, ball, pin, path = null, mine = null, sol = null, yaw = -.5, three = false, eye = false, tap = 'ball', roll = null, flow = [], base = null, raf = 0, hidden = null, near = '', extra = [];
   const cv = $('gcv'), cx = cv.getContext('2d');
   const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
   // Heights are stored in hundredths of a foot; everything here runs in yards and seconds.
@@ -49,41 +49,48 @@
     return null;
   }
   // Finds the line and pace that drop the ball with about 14 inches of roll left, or firmer if the slope won't allow that.
-  function solve() {
+  function solve(roll = .4) {
     const dx = pin[0] - ball[0], dy = pin[1] - ball[1], L = Math.hypot(dx, dy), th = Math.atan2(dy, dx); if (L < .3) return null;
     for (const firm of [1, 1.4, 1.9, 2.3]) {
-      const w = Math.min(1.6, Math.sqrt(2 * drag() * .4) * firm), out = []; let p = null;
+      const w = Math.min(1.6, Math.sqrt(2 * drag() * roll) * firm), out = []; let p = null;
       for (let n = -22; n <= 22; n++) {
         const q = back(th + Math.PI + n * .07, w); if (p && q && p.c * q.c <= 0) { let A = p, B = q, m = null; for (let i = 0; i < 30; i++) { m = back((A.a + B.a) / 2, w); if (!m || Math.abs(m.c) < .0005) break; if (m.c * A.c > 0) A = m; else B = m; }
           if (m && Math.abs(m.c) < .01) { let o = Math.atan2(m.vy, m.vx) - th; o = Math.atan2(Math.sin(o), Math.cos(o)); const v = Math.hypot(m.vx, m.vy); if (Math.abs(o) < 1.2 && sim(th + o, v).end === 'in') out.push({ a: th + o, v, th, L, w: m.a + Math.PI, pace: w, aim: L * Math.tan(o), like: v * v / (2 * drag()) - w * w / (2 * drag()), up: g.h(...pin) - g.h(...ball) }); } }
         p = q;
       }
-      if (out.length) return out.sort((a, b) => Math.abs(a.aim) - Math.abs(b.aim))[0];
+      if (out.length) return { ...out.sort((a, b) => Math.abs(a.aim) - Math.abs(b.aim))[0], firm: firm > 1 };
     }
     return null;
   }
   const len = y => { const i = Math.abs(y) * 36; return i < 1 ? 'dead straight' : i < 24 ? `${Math.round(i)} in` : `${(i / 12).toFixed(i < 120 ? 1 : 0)} ft`; };
-  const ft = y => `${Math.round(y * 3)} ft`, side = v => v > 0 ? 'left' : 'right';
+  const far = y => y * 3 < 10 ? `${(y * 3).toFixed(1)} ft` : ft(y), ft = y => `${Math.round(y * 3)} ft`, side = v => v > 0 ? 'left' : 'right';
   const where = (p, q) => { const x = p[0] - q[0], y = p[1] - q[1], a = Math.atan2(y, x) * 4 / Math.PI; return ['right', 'long right', 'long', 'long left', 'left', 'short left', 'short', 'short right'][(Math.round(a) + 8) % 8]; };
   const color = p => { if (p <= .5) return SCALE[0][1]; for (let i = 1; i < SCALE.length; i++) if (p <= SCALE[i][0]) { const [a, A] = SCALE[i - 1], [b, B] = SCALE[i], t = (p - a) / (b - a); return A.map((v, k) => v + (B[k] - v) * t); } return SCALE.at(-1)[1]; };
 
   // One projection for both views: looking straight down, or tilted with the height stretched.
   let V = {};
+  // The part of the green a close-up shows: the whole putt, or five feet around the hole.
+  function focus() {
+    if (near === 'hole') return { x: pin[0], y: pin[1], a: 1.7, b: 1.7 };
+    const P = [ball, pin]; if (path && sol && !quiz()) { P.push(...path.pts, spot()); for (const e of extra) P.push(...e.of.pts); } const xs = P.map(p => p[0]), ys = P.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+    return { x: (a + b) / 2, y: (c + d) / 2, a: (b - a) / 2 + 1, b: (d - c) / 2 + 1.7 };
+  }
   function view() {
     const w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio || 1, 3); cv.width = w * r; cv.height = h * r;
     if (eye) return behind(w, h, r);
-    const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2, R = Math.max(...g.green.map(p => Math.hypot(p[0] - mx, p[1] - my)));
-    const s = three ? w / (2 * R + 3) : Math.min(w / (Math.max(...xs) - Math.min(...xs) + 5), h / (Math.max(...ys) - Math.min(...ys) + 5)), hm = g.h(mx, my), c = Math.cos(three ? yaw : 0), n = Math.sin(three ? yaw : 0);
+    const F = near ? focus() : null, xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), mx = F ? F.x : (Math.min(...xs) + Math.max(...xs)) / 2, my = F ? F.y : (Math.min(...ys) + Math.max(...ys)) / 2, R = F ? Math.hypot(F.a, F.b) : Math.max(...g.green.map(p => Math.hypot(p[0] - mx, p[1] - my)));
+    const s = F ? three ? Math.min(w / (2 * R), h / (1.6 * R)) : Math.min(w / (2 * F.a), h / (2 * F.b)) : three ? w / (2 * R + 3) : Math.min(w / (Math.max(...xs) - Math.min(...xs) + 5), h / (Math.max(...ys) - Math.min(...ys) + 5)), hm = g.h(mx, my), c = Math.cos(three ? yaw : 0), n = Math.sin(three ? yaw : 0);
     V = { w, h, r, s, mx, my, c, n, to: (x, y, z) => { const X = x - mx, Y = y - my, a = X * c - Y * n, b = X * n + Y * c; return three ? [w / 2 + a * s, h * .55 - b * s * .55 - ((z ?? g.h(x, y)) - hm) * s * 5] : [w / 2 + a * s, h / 2 - b * s]; } };
   }
   // What you see standing behind the ball: true perspective from eye height, with heights doubled.
   function behind(w, h, r) {
-    const dx = pin[0] - ball[0], dy = pin[1] - ball[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, Z = z => z * 2, back = 3 + L * .12, ox = ball[0] - ux * back, oy = ball[1] - uy * back, oz = Z(g.h(...ball)) + 1.9 + L * .05, tz = Z(g.h(...pin)), D = L + back, q = Math.atan2(oz - tz, D * .75), cp = Math.cos(q), sp = Math.sin(q);
+    const by = near === 'hole' && Math.hypot(pin[0] - ball[0], pin[1] - ball[1]) > 2, ang = sol && !quiz() ? sol.w : Math.atan2(pin[1] - ball[1], pin[0] - ball[0]), from = by ? [pin[0] - 2 * Math.cos(ang), pin[1] - 2 * Math.sin(ang)] : ball;
+    const dx = pin[0] - from[0], dy = pin[1] - from[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, Z = z => z * 2, back = by ? 1.2 : 3 + L * .12, ox = from[0] - ux * back, oy = from[1] - uy * back, oz = Z(g.h(...from)) + (by ? 1.2 : 1.9 + L * .05), tz = Z(g.h(...pin)), D = L + back, q = Math.atan2(oz - tz, D * .75), cp = Math.cos(q), sp = Math.sin(q);
     const raw = (x, y, z) => { const X = x - ox, Y = y - oy, a = X * uy - Y * ux, b = X * ux + Y * uy, e = Z(z ?? g.h(x, y)) - oz, d = b * cp - e * sp; return [a / Math.max(.4, d), (-e * cp - b * sp) / Math.max(.4, d), d]; };
-    const see = [ball, pin, ...(path || hidden || { pts: [] }).pts], pt = see.map(p => raw(p[0], p[1])).concat([raw(pin[0], pin[1], g.h(...pin) + 1.2)]); if (sol) pt.push(raw(...spot()));
+    const run = (path || hidden || { pts: [] }).pts, see = by ? [from, pin, [pin[0] - uy * .8, pin[1] + ux * .8], [pin[0] + uy * .8, pin[1] - ux * .8], [pin[0] + ux * .5, pin[1] + uy * .5]] : [ball, pin, ...run, ...extra.flatMap(e => e.of.pts)], pt = see.map(p => raw(p[0], p[1])); if (!by) pt.push(raw(pin[0], pin[1], g.h(...pin) + 1.2)); if (sol && !by) pt.push(raw(...spot()));
     const x0 = Math.min(...pt.map(p => p[0])), x1 = Math.max(...pt.map(p => p[0])), y0 = Math.min(...pt.map(p => p[1])), y1 = Math.max(...pt.map(p => p[1])), f = Math.min((w - 60) / Math.max(.05, x1 - x0), (h - 90) / Math.max(.05, y1 - y0), w * 2.4), X0 = w / 2 - (x0 + x1) / 2 * f, Y0 = h - 34 - y1 * f;
     const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]);
-    V = { w, h, r, s: f, mx: (Math.min(...xs) + Math.max(...xs)) / 2, my: (Math.min(...ys) + Math.max(...ys)) / 2, c: 1, n: 0, sky: Y0 + -Math.tan(q) * f, depth: (x, y) => raw(x, y)[2], k: (x, y) => Math.max(.45, Math.min(1.7, 5 / raw(x, y)[2])), to: (x, y, z) => { const p = raw(x, y, z); return [X0 + p[0] * f, Y0 + p[1] * f]; } };
+    V = { w, h, r, s: f, mx: (Math.min(...xs) + Math.max(...xs)) / 2, my: (Math.min(...ys) + Math.max(...ys)) / 2, c: 1, n: 0, sky: Y0 + -Math.tan(q) * f, big: by, px: (x, y) => f / raw(x, y)[2], depth: (x, y) => raw(x, y)[2], k: (x, y) => Math.max(.45, Math.min(1.7, 5 / raw(x, y)[2])), to: (x, y, z) => { const p = raw(x, y, z); return [X0 + p[0] * f, Y0 + p[1] * f]; } };
   }
   const spot = () => { const d = sol.L / Math.cos(sol.a - sol.th); return [ball[0] + Math.cos(sol.a) * d, ball[1] + Math.sin(sol.a) * d]; };
   // The same surface at half the spacing, so edges look smooth when the 3D view is still.
@@ -99,38 +106,55 @@
     A.putImageData(I, 0, 0); B.putImageData(J, 0, 0); c.fillStyle = '#466848'; c.fillRect(0, 0, V.w, V.h); c.fillStyle = '#5c8096'; for (const [x, y] of g.wet) { const p = V.to(x, y); c.beginPath(); c.arc(p[0], p[1], V.s * 1.05, 0, 7); c.fill(); } c.fillStyle = '#ded0ac'; for (const q of g.bunkers) { trace(c, q); c.fill(); } c.drawImage(b, 0, 0); c.save(); trace(c, g.green); c.clip(); c.drawImage(a, 0, 0); c.restore();
   }
   function paint(quick) {
-    view(); base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; const c = base.getContext('2d'); c.scale(V.r, V.r);
-    const { nx, ny, st, x0, y0, zz, kind, sx, sy } = (three || eye) && quick !== true ? fine(g) : g, P = zz.map((z, k) => V.to(x0 + k % nx * st, y0 + (k / nx | 0) * st, z)), Q = [];
+    if (!cv.clientWidth) return; view(); base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; const c = base.getContext('2d'); c.scale(V.r, V.r);
+    const { nx, ny, st, x0, y0, zz, kind, sx, sy } = (three || eye || near) && quick !== true ? fine(g) : g, P = zz.map((z, k) => V.to(x0 + k % nx * st, y0 + (k / nx | 0) * st, z)), Q = [];
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; if (kind[k] && kind[k + 1] && kind[k + nx] && kind[k + nx + 1]) Q.push([k, eye ? V.depth(x0 + (i + .5) * st, y0 + (j + .5) * st) : (i - (V.mx - x0) / st) * V.n + (j - (V.my - y0) / st) * V.c]); }
     if (three || eye) Q.sort((a, b) => b[1] - a[1]); else flat(c);
     if (eye) { c.fillStyle = '#cfe3ea'; c.fillRect(0, 0, V.w, V.h); c.fillStyle = '#3c5a40'; c.fillRect(0, V.sky, V.w, V.h); }
     for (const [k, far] of three || eye ? Q : []) {
-      if (eye && far < .9) continue;
+      if (eye && far < (V.big ? .4 : .9)) continue;
       const gx = (sx[k] + sx[k + 1] + sx[k + nx] + sx[k + nx + 1]) / 4, gy = (sy[k] + sy[k + 1] + sy[k + nx] + sy[k + nx + 1]) / 4;
       let m = kind[k] === 3 ? color(Math.hypot(gx, gy) * 100) : kind[k] === 1 ? [222, 208, 172] : [70, 104, 72]; if (eye && kind[k] === 3) m = m.map((v, q) => v * .38 + [84, 150, 78][q] * .62); const l = 1 + Math.max(-.32, Math.min(.2, (gx * .8 - gy * .6) * (three || eye ? 4 : 2)));
       c.fillStyle = c.strokeStyle = `rgb(${m.map(v => Math.min(255, v * l) | 0)})`; c.lineWidth = .7; c.beginPath(); for (const q of [k, k + 1, k + nx + 1, k + nx]) c.lineTo(...P[q]); c.closePath(); c.fill(); c.stroke();
     }
     if (eye) {
-      // A two-yard grid laid over the ground, lined up with the putt, shows the tilt.
-      const a = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]), ca = Math.cos(a), sa = Math.sin(a), put = (u, v) => [ball[0] + u * ca - v * sa, ball[1] + u * sa + v * ca]; c.beginPath();
-      for (const flip of [0, 1]) for (let v = -60; v <= 60; v += 2) { let on = false; for (let u = -60; u <= 60; u += .5) { const p = flip ? put(v, u) : put(u, v); if (g.on(...p) && V.depth(...p) > 1) { const q = V.to(...p); on ? c.lineTo(...q) : c.moveTo(...q); on = true; } else on = false; } }
+      // A two-yard grid laid over the ground, lined up with the putt, shows the tilt. Close to the hole it is one foot.
+      const a = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]), ca = Math.cos(a), sa = Math.sin(a), o = V.big ? pin : ball, N = V.big ? 5 : 60, D = V.big ? 1 / 3 : 2, put = (u, v) => [o[0] + u * ca - v * sa, o[1] + u * sa + v * ca]; c.beginPath();
+      for (const flip of [0, 1]) for (let v = -N; v <= N + .01; v += D) { let on = false; for (let u = -N; u <= N; u += V.big ? .2 : .5) { const p = flip ? put(v, u) : put(u, v); if (g.on(...p) && V.depth(...p) > (V.big ? .5 : 1)) { const q = V.to(...p); on ? c.lineTo(...q) : c.moveTo(...q); on = true; } else on = false; } }
       c.strokeStyle = 'rgba(255,255,255,.38)'; c.lineWidth = 1; c.stroke();
       c.beginPath(); g.green.forEach((p, i) => { const q = g.green[(i + 1) % g.green.length]; if (V.depth(...p) > .9 && V.depth(...q) > .9) { c.moveTo(...V.to(...p)); c.lineTo(...V.to(...q)); } }); c.strokeStyle = '#10251f'; c.lineWidth = 1.5; c.stroke(); return frame(); }
     trace(c, g.green); c.strokeStyle = '#10251f'; c.lineWidth = 1.5; c.stroke();
-    // Height lines every 3 inches
+    // Height lines every 3 inches, or every inch in a close-up
     c.save(); c.clip(); c.lineWidth = .8; c.strokeStyle = 'rgba(16,37,31,.45)'; c.beginPath();
-    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i, id = [k, k + 1, k + nx + 1, k + nx], lo = Math.min(...id.map(q => zz[q])), hi = Math.max(...id.map(q => zz[q])); for (let l = Math.ceil(lo * 12); l <= hi * 12; l++) { const e = []; for (let q = 0; q < 4; q++) { const a = id[q], b = id[(q + 1) % 4], u = zz[a] - l / 12, v = zz[b] - l / 12; if (u * v < 0) { const t = u / (u - v); e.push([P[a][0] + (P[b][0] - P[a][0]) * t, P[a][1] + (P[b][1] - P[a][1]) * t]); } } if (e.length > 1) { c.moveTo(...e[0]); c.lineTo(...e[1]); } } }
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i, id = [k, k + 1, k + nx + 1, k + nx], lo = Math.min(...id.map(q => zz[q])), hi = Math.max(...id.map(q => zz[q])); const H = near ? 36 : 12; for (let l = Math.ceil(lo * H); l <= hi * H; l++) { const e = []; for (let q = 0; q < 4; q++) { const a = id[q], b = id[(q + 1) % 4], u = zz[a] - l / H, v = zz[b] - l / H; if (u * v < 0) { const t = u / (u - v); e.push([P[a][0] + (P[b][0] - P[a][0]) * t, P[a][1] + (P[b][1] - P[a][1]) * t]); } } if (e.length > 1) { c.moveTo(...e[0]); c.lineTo(...e[1]); } } }
     c.stroke(); c.restore(); frame();
   }
   const line = (pts, col, dash) => { cx.beginPath(); pts.forEach(p => cx.lineTo(...V.to(p[0], p[1]))); cx.setLineDash(dash || []); cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.lineWidth = 4.5; cx.stroke(); cx.strokeStyle = col; cx.lineWidth = 2.5; cx.stroke(); cx.setLineDash([]); };
-  function dot(p, r, col) { const [x, y] = V.to(p[0], p[1]); if (eye) r *= V.k(p[0], p[1]); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#10251f'; cx.lineWidth = 1.5; cx.stroke(); }
+  function dot(p, r, col) { const [x, y] = V.to(p[0], p[1]); if (eye) r *= V.k(p[0], p[1]); if (near === 'hole' && r > 5) r = Math.max(3.5, .0233 * (eye ? V.px?.(p[0], p[1]) || 0 : V.s)); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#10251f'; cx.lineWidth = 1.5; cx.stroke(); }
   function frame() {
     if (!g || !base) return; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(base, 0, 0); cx.setTransform(V.r, 0, 0, V.r, 0, 0);
     if ($('gflow').checked) { cx.strokeStyle = 'rgba(16,37,31,.85)'; cx.lineWidth = 1.6; for (const p of flow) { if (eye && p.t.length && V.depth(...p.t[0]) < 1.2) continue; cx.beginPath(); p.t.forEach(q => cx.lineTo(...V.to(q[0], q[1]))); cx.stroke(); if (p.t.length > 1) { const [x, y] = V.to(...p.t.at(-1)); cx.beginPath(); cx.arc(x, y, 2, 0, 7); cx.fillStyle = '#10251f'; cx.fill(); } } }
-    if (sol && path) { const e = spot(); line([ball, e], '#fff', [5, 5]); line(roll?.of === path ? path.pts.filter(p => p[2] <= roll.t) : path.pts, '#fff'); dot(e, 4, '#f6c62f'); }
+    if (sol && path) { const e = spot(); for (const q of extra) line(cut(q.of), q.col); line([ball, e], '#fff', [5, 5]); line(cut(path), '#fff'); dot(e, 4, '#f6c62f'); marks(); }
     if (mine) line(roll?.of === mine ? mine.pts.filter(p => p[2] <= roll.t) : mine.pts, '#ff8a70');
-    const [px, py] = V.to(...pin), kf = eye ? V.k(...pin) : 1, top = eye ? py - V.to(pin[0], pin[1], g.h(...pin) + 1.2)[1] : 30, fw = eye ? top * .4 : 15; cx.beginPath(); cx.ellipse(px, py, 5 * kf, (three || eye ? 2.6 : 5) * kf, 0, 0, 7); cx.fillStyle = '#10251f'; cx.fill(); cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px, py - top); cx.strokeStyle = '#10251f'; cx.lineWidth = 2; cx.stroke(); cx.beginPath(); cx.moveTo(px, py - top); cx.lineTo(px + fw, py - top + fw * .4); cx.lineTo(px, py - top + fw * .8); cx.fillStyle = '#c2321f'; cx.fill();
-    const at = roll ? roll.of.pts.findLast(p => p[2] <= roll.t) : null; if (at) dot(ball, 3, '#ccc'); dot(at || ball, 6, '#fff');
+    const [px, py] = V.to(...pin), kf = near === 'hole' ? Math.max(1, HOLE * (eye ? V.px(...pin) : V.s) / 5) : eye ? V.k(...pin) : 1, top = eye ? py - V.to(pin[0], pin[1], g.h(...pin) + 1.2)[1] : 30, fw = eye ? top * .4 : 15; cx.beginPath(); cx.ellipse(px, py, 5 * kf, (three || eye ? 2.6 : 5) * kf, 0, 0, 7); cx.fillStyle = '#10251f'; cx.fill(); cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px, py - top); cx.strokeStyle = '#10251f'; cx.lineWidth = 2; cx.stroke(); cx.beginPath(); cx.moveTo(px, py - top); cx.lineTo(px + fw, py - top + fw * .4); cx.lineTo(px, py - top + fw * .8); cx.fillStyle = '#c2321f'; cx.fill();
+    const at = roll ? roll.of.pts.findLast(p => p[2] <= roll.t) : null; if (at) dot(ball, 3, '#ccc'); if (roll && roll.of === path) for (const q of extra) dot(q.of.pts.findLast(p => p[2] <= roll.t), 5, q.col); dot(at || ball, 6, '#fff'); now(at);
+  }
+  // While a putt rolls its line is drawn as it goes. When you step through one, the whole line stays.
+  const cut = p => roll && !roll.hold && (roll.of === p || roll.of === path) ? p.pts.filter(q => q[2] <= roll.t) : p.pts;
+  // Marks on the line at round distances from the hole.
+  const togo = d => path.pts.find(p => Math.hypot(p[0] - pin[0], p[1] - pin[1]) * 3 <= d);
+  function marks() {
+    if (!near) return; cx.font = '600 13px system-ui,sans-serif'; cx.textAlign = 'left';
+    for (const d of near === 'hole' ? [3, 2, 1] : [40, 30, 20, 10, 5]) { if (d > sol.L * 3 - 1.5) continue; const p = togo(d); if (!p || eye && V.depth(p[0], p[1]) < .6) continue; const [x, y] = V.to(p[0], p[1]); cx.beginPath(); cx.arc(x, y, 3.5, 0, 7); cx.fillStyle = '#10251f'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = 'rgba(16,37,31,.85)'; cx.strokeText(d + ' ft', x + 9, y + 4); cx.fillStyle = '#fff'; cx.fillText(d + ' ft', x + 9, y + 4); }
+  }
+  // How far a ball has drifted from the line it started on. Left is positive.
+  const drift = (p, a) => -(p[0] - ball[0]) * Math.sin(a) + (p[1] - ball[1]) * Math.cos(a);
+  const drifted = v => Math.abs(v) * 36 < 1 ? 'on its starting line' : `moved ${len(v)} ${side(v)}`;
+  function now(at) {
+    if (quiz() || !path || !sol) { $('gnow').textContent = ''; return; } if (!roll) { $('gstep').value = 0; $('gnow').textContent = `${far(sol.L)} to the hole, about ${Math.max(1, Math.round(sol.L))} paces.`; return; }
+    if (roll.of !== path || !at) return; const d = Math.hypot(at[0] - pin[0], at[1] - pin[1]); if (!roll.hold) $('gstep').value = Math.round(roll.t / path.t * 100); $('gnow').textContent = d < .02 ? `In the hole, ${drifted(drift(at, sol.a))}.` : `${far(d)} to go, ${drifted(drift(at, sol.a))}.`;
+    // Also on the map, which stays in view while you scroll.
+    const t = $('gnow').textContent.replace(/\.$/, ''); cx.font = '600 14px system-ui,sans-serif'; const w = cx.measureText(t).width; cx.fillStyle = 'rgba(16,37,31,.88)'; cx.fillRect(8, V.h - 36, w + 20, 28); cx.fillStyle = '#fff'; cx.textAlign = 'left'; cx.fillText(t, 18, V.h - 17);
   }
   const spawn = () => { for (let i = 0; i < 60; i++) { const [a, b] = g.green[Math.random() * g.green.length | 0], [c, d] = g.green[Math.random() * g.green.length | 0], t = Math.random(), x = a + (c - a) * t, y = b + (d - b) * t; if (g.on(x, y)) return { t: [[x, y]], n: 20 + Math.random() * 60 }; } return { t: [], n: 0 }; };
   const creep = p => { const [x, y] = p.t.at(-1) || [0, 0], a = g.gx(x, y), b = g.gy(x, y), s = Math.hypot(a, b) || 1, v = .03 + Math.min(.12, s * 1.6); p.t.push([x - a / s * v, y - b / s * v]); if (p.t.length > 14) p.t.shift(); return --p.n > 0 && g.on(...p.t.at(-1)); };
@@ -138,8 +162,8 @@
   function tick(now) {
     raf = 0; const d = Math.min(.05, (now - was) / 1000 || .016); was = now; if ($('v-green').hidden || document.hidden || !g) return;
     const fl = $('gflow').checked && !calm.matches; if (fl) flow = flow.map(p => p.t.length && creep(p) ? p : spawn());
-    if (roll) { roll.t += d; if (roll.t >= roll.of.t) { const f = roll.done; roll = null; f && f(); } }
-    frame(); if (fl || roll) go();
+    if (roll && !roll.hold) { roll.t += d * ($('gslow').checked && !quiz() ? .35 : 1); if (roll.t >= roll.of.t) { const f = roll.done; roll = null; f && f(); } }
+    frame(); if (fl || roll && !roll.hold) go();
   }
   const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
   function startFlow() { flow = Array.from({ length: 90 }, spawn); if (calm.matches) flow.forEach(p => { for (let i = 0; i < 10; i++) creep(p); }); frame(); go(); }
@@ -148,15 +172,31 @@
 
   const quiz = () => $('gq').getAttribute('aria-pressed') === 'true';
   function read() {
-    path = mine = roll = null; sol = solve(); $('gans').innerHTML = ''; const L = Math.hypot(pin[0] - ball[0], pin[1] - ball[1]);
+    path = mine = roll = null; extra = []; sol = quiz() ? solve() : solve(PACE[+$('gsoft').value] / 36); $('gans').innerHTML = ''; const L = Math.hypot(pin[0] - ball[0], pin[1] - ball[1]);
     // In a practice round every putt can be tried, even where no line holds.
     if (trip && !sol && L >= .3) { const th = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]); sol = { a: th, th, w: th, pace: .7, L, v: Math.sqrt(2 * drag() * (L + .4)), aim: 0, like: L, up: g.h(...pin) - g.h(...ball) }; }
     if (!sol) $('gread').innerHTML = L < .3 ? 'Move the ball away from the hole.' : `<b>${ft(L)}.</b> No putt from here stays near this hole. Play to the wide part of the green instead.`;
     else { path = sim(sol.a, sol.v); const up = Math.round(sol.up * 36); $('gread').innerHTML = quiz() ? `<b>${ft(L)}.</b> Set your aim and pace, then roll it.` : tell(L, up); }
-    $('gguess').hidden = !quiz() || !sol; $('groll').hidden = quiz() || !sol;
+    more(); $('gguess').hidden = !quiz() || !sol; $('groll').hidden = quiz() || !sol;
     if (quiz()) { const p = path; path = null; hidden = p; $('gaim').max = Math.max(24, Math.ceil(L * 36 * .5)); $('gaim').min = -$('gaim').max; $('gaim').value = 0; $('gpace').max = Math.ceil(L * 3 * 2 + 6); $('gpace').value = Math.round(L * 3); labels(); }
     try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}'); m[g.id] = [ball, pin]; localStorage.setItem('golf-greens', JSON.stringify(m)); } catch (e) {}
-    eye && base ? paint() : frame();
+    (eye || near) && base ? paint() : frame();
+  }
+  // Pace is how far past the hole a miss would roll on flat ground, in inches.
+  const PACE = [4, 9, 14, 24, 36, 48], RIVAL = ['#8fd0ff', '#ffb35c'];
+  function more() {
+    const q = quiz() || !path || !!trip; $('gmore').hidden = q; $('gtable').innerHTML = $('gmoves').innerHTML = ''; const pi = PACE[+$('gsoft').value]; $('gsoftt').textContent = `Pace: ${['dies at the hole', 'soft', 'normal', 'a little firm', 'firm', 'very firm'][PACE.indexOf(pi)]}`; if (q) return;
+    $('gpnote').textContent = sol.firm ? 'That pace won’t hold on this slope. This is the softest one that will.' : ''; const mode = $('gcmp').value, name = p => p === 4 ? 'Soft' : 'Firm', key = c => `<i style="background:${c}"></i>`, miss = o => { const q = past(o); return q.end === 'bunker' ? 'bunker' : !q.on ? 'off the green' : len(q.d); };
+    if (mode === 'in') {
+      for (const [i, p] of [4, 36].entries()) { const o = solve(p / 36); if (o && !(o.firm && p < 14)) extra.push({ of: sim(o.a, o.v), o, col: RIVAL[i], n: name(p) }); }
+      const row = (n, c, o) => `<tr><th>${key(c)}${n}</th><td>${Math.abs(o.aim) * 36 < 1 ? 'middle' : `${len(o.aim)} ${side(o.aim)}`}</td><td>${miss(o)}</td></tr>`, soft = extra.find(e => e.n === 'Soft'), firm = extra.find(e => e.n === 'Firm');
+      $('gtable').innerHTML = `<table><tr><th>Pace</th><th>Aim</th><th>A miss runs</th></tr>${soft ? row('Soft', soft.col, soft.o) : ''}${row('Yours', '#fff', sol)}${firm ? row('Firm', firm.col, firm.o) : ''}</table>${soft ? '' : '<p class="m">A soft putt won’t hold on this slope.</p>'}`;
+    } else if (mode === 'same') {
+      for (const [i, k] of [.85, 1.15].entries()) extra.push({ of: sim(sol.a, sol.v * Math.sqrt(k)), col: RIVAL[i], n: i ? '15% harder' : '15% softer' });
+      const say = r => { if (r.end === 'in') return 'goes in'; if (r.end === 'bunker') return 'in a bunker'; if (!g.on(r.x, r.y)) return 'off the green'; const x = r.x - pin[0], y = r.y - pin[1], c = Math.cos(sol.th), s = Math.sin(sol.th), al = x * c + y * s, v = y * c - x * s; return `${len(Math.hypot(x, y))} away, ${Math.abs(al) > Math.abs(v) * .4 ? al > 0 ? 'long' : 'short' : ''}${Math.abs(v) > Math.abs(al) * .4 ? ' ' + side(v) : ''}`; };
+      $('gtable').innerHTML = `<table><tr><th>Same aim</th><th>Result</th></tr><tr><th>${key(RIVAL[0])}15% softer</th><td>${say(extra[0].of)}</td></tr><tr><th>${key('#fff')}Yours</th><td>${say(path)}</td></tr><tr><th>${key(RIVAL[1])}15% harder</th><td>${say(extra[1].of)}</td></tr></table>`;
+    }
+    const L = sol.L * 3, D = [40, 30, 20, 10, 5, 3, 1].filter(d => d < L - 1.5).slice(-5), at = D.map(d => [d, togo(d)]).filter(x => x[1]); if (at.length > 1) $('gmoves').innerHTML = `<table><tr><th>To the hole</th><th>Moved so far</th><th>Slope there</th></tr>${at.map(([d, p]) => { const v = drift(p, sol.a); return `<tr><th>${d} ft</th><td>${Math.abs(v) * 36 < 1 ? 'under 1 in' : `${len(v)} ${side(v)}`}</td><td>${(Math.hypot(g.gx(p[0], p[1]), g.gy(p[0], p[1])) * 100).toFixed(1)}%</td></tr>`; }).join('')}<tr><th>At the hole</th><td>${Math.abs(drift(path.pts.at(-1), sol.a)) * 36 < 1 ? 'under 1 in' : `${len(drift(path.pts.at(-1), sol.a))} ${side(drift(path.pts.at(-1), sol.a))}`}</td><td>${(Math.hypot(g.gx(...pin), g.gy(...pin)) * 100).toFixed(1)}%</td></tr></table>`;
   }
   // Where the same putt would stop if it slid over the edge.
   function past(o = sol) { const k = ball, p = pin; ball = p; pin = [p[0] + Math.cos(o.w) * 99, p[1] + Math.sin(o.w) * 99]; const q = sim(o.w, o.pace); ball = k; pin = p; return { d: Math.hypot(q.x - p[0], q.y - p[1]), end: q.end, on: g.on(q.x, q.y) }; }
@@ -175,7 +215,7 @@
     let hi = null, lo = null, n = 0, flat = 0, steep = 0; g.kind.forEach((k, i) => { if (k !== 3) return; const p = [g.x0 + i % g.nx * g.st, g.y0 + (i / g.nx | 0) * g.st, g.zz[i]], s = Math.hypot(g.sx[i], g.sy[i]) * 100; n++; if (s < 3) flat++; if (s >= 5) steep++; if (!hi || p[2] > hi[2]) hi = p; if (!lo || p[2] < lo[2]) lo = p; });
     const m = [V.mx, V.my]; $('gshape').innerHTML = `Highest point: <b>${where(hi, m)}</b>. Lowest: <b>${where(lo, m)}</b>, ${((hi[2] - lo[2]) * 3).toFixed(1)} ft below. About ${Math.round(flat / n * 100)}% of the green slopes under 3%, where a pin and a putt are both manageable. ${Math.round(steep / n * 100)}% is 5% or steeper.`;
   }
-  function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye; roll = null; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && m.every(p => g.on(...p))) [ball, pin] = m; } catch (e) {} if (trip?.id === id) { ball = trip.b; pin = trip.p; $('gtrip').hidden = true; $('gtry').hidden = false; } else if (trip) { trip = null; quit(); } $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; read(); paint(); leaves(); if ($('gflow').checked) startFlow(); }
+  function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye, wn = near; near = ''; roll = null; extra = []; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && m.every(p => g.on(...p))) [ball, pin] = m; } catch (e) {} if (trip?.id === id) { ball = trip.b; pin = trip.p; $('gtrip').hidden = true; $('gtry').hidden = false; } else if (trip) { trip = null; quit(); } $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; near = wn; read(); paint(); leaves(); if ($('gflow').checked) startFlow(); }
   function show() { if (!$('v-green').hidden) open(g?.id && all[g.id] ? g.id : Object.keys(all)[0]); }
 
   cv.onclick = e => {
@@ -190,13 +230,17 @@
   const rest = () => { if (sx0 !== null && three && moved) { cancelAnimationFrame(cv.q); paint(); } sx0 = null; }; addEventListener('pointerup', rest); cv.onpointercancel = rest;
   const press = (ids, on) => ids.forEach(i => $(i).setAttribute('aria-pressed', i === on));
   const TIP = { gflat: 'The tee is toward the bottom.', g3d: 'Drag sideways to turn it. Heights are stretched 5 times so you can see them.', geye: 'Standing behind the ball. Grid lines are 2 yards apart. Heights are doubled so you can see them.' };
-  for (const i in TIP) $(i).onclick = () => { three = i === 'g3d'; eye = i === 'geye'; press(Object.keys(TIP), i); $('gtip').textContent = TIP[i]; paint(); };
+  for (const i in TIP) $(i).onclick = () => { three = i === 'g3d'; eye = i === 'geye'; press(Object.keys(TIP), i); tips(); paint(); };
+  const tips = () => $('gtip').textContent = eye && near === 'hole' ? 'Close to the hole, on the line the ball comes in. Grid lines are 1 foot apart. Heights are doubled.' : near && !three && !eye ? 'The tee is toward the bottom. Thin lines are 1 inch of height apart.' : TIP[eye ? 'geye' : three ? 'g3d' : 'gflat'];
+  const ZOOM = { gz0: '', gz1: 'putt', gz2: 'hole' }; for (const i in ZOOM) $(i).onclick = () => { near = ZOOM[i]; press(Object.keys(ZOOM), i); tips(); paint(); };
   // Deals a fair putt: a hole on a playable slope and a ball 8 to 45 feet away.
   $('gnew').onclick = () => { if (trip) return toast('Finish this putt first'); const any = () => { const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), a = Math.min(...xs), b = Math.min(...ys); return [a + Math.random() * (Math.max(...xs) - a), b + Math.random() * (Math.max(...ys) - b)]; }, clear = p => [0, 1, 2, 3].every(i => g.on(p[0] + 3 * Math.cos(i * 1.571), p[1] + 3 * Math.sin(i * 1.571))); for (let n = 0; n < 900; n++) { const p = any(), b = any(), d = Math.hypot(p[0] - b[0], p[1] - b[1]); if (g.on(...p) && g.on(...b) && clear(p) && Math.hypot(g.gx(...p), g.gy(...p)) < .032 && d > 2.7 && d < 15) { pin = p; ball = b; read(); if (sol) { leaves(); return look(); } } } };
   for (const i of ['gball', 'gpin']) $(i).onclick = () => { tap = i.slice(1); press(['gball', 'gpin'], i); };
   $('gflow').onchange = () => $('gflow').checked ? startFlow() : frame();
   $('gsp').onchange = () => { try { localStorage.setItem('golf-stimp', $('gsp').value); } catch (e) {} read(); leaves(); };
   $('groll').onclick = () => play(path);
+  $('gsoft').oninput = $('gcmp').onchange = read;
+  $('gstep').oninput = e => { if (!path) return; roll = { of: path, t: e.target.value / 100 * path.t, hold: true }; frame(); go(); };
   $('gq').onclick = () => { if (trip) return toast('Finish this putt first'); $('gq').setAttribute('aria-pressed', !quiz()); read(); };
   $('gaim').oninput = $('gpace').oninput = labels;
   $('gtry').onclick = () => {
@@ -219,7 +263,7 @@
   // The hole page links here when it has a green for the hole.
   // Practice round: putts are counted, and each miss is played from where it stops.
   let trip = null, stamp = 0;
-  window.puttFrom = (id, b, p, shots) => { trip = { id, b: [...b], p: [...p], n: shots, putts: 0 }; if ($('gq').getAttribute('aria-pressed') !== 'true') $('gq').setAttribute('aria-pressed', true); three = false; eye = true; press(Object.keys(TIP), 'geye'); $('gtip').textContent = TIP.geye; g = { id }; location.hash = 'green'; setTimeout(() => $('gbox').scrollIntoView(), 80); };
+  window.puttFrom = (id, b, p, shots) => { trip = { id, b: [...b], p: [...p], n: shots, putts: 0 }; if ($('gq').getAttribute('aria-pressed') !== 'true') $('gq').setAttribute('aria-pressed', true); three = false; eye = true; near = ''; press(Object.keys(ZOOM), 'gz0'); press(Object.keys(TIP), 'geye'); tips(); g = { id }; location.hash = 'green'; setTimeout(() => $('gbox').scrollIntoView(), 80); };
   function after() {
     if (!trip || trip.id !== g.id) return; trip.n++; trip.putts++; const r = mine; $('gtrip').hidden = false; $('gtry').hidden = true;
     const far = Math.hypot(r.x - pin[0], r.y - pin[1]) * 3, off = !g.on(r.x, r.y) || r.end === 'bunker'; $('gtript').textContent = r.end === 'in' ? `In the hole. That's ${trip.n} shots, ${trip.putts} ${trip.putts === 1 ? 'putt' : 'putts'}.` : off ? `Off the green after ${trip.n} shots.` : `${trip.n} shots so far, ${far < 1.5 ? 'a tap-in' : Math.round(far) + ' ft'} left.`;
