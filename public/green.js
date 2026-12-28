@@ -105,6 +105,13 @@
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) { const X = V.mx + (x + .5 - V.w / 2) / V.s, Y = V.my - (y + .5 - V.h / 2) / V.s, gx = g.gx(X, Y), gy = g.gy(X, Y), l = 1 + Math.max(-.3, Math.min(.18, (gx * .8 - gy * .6) * 2)), m = color(Math.hypot(gx, gy) * 100); for (let q = 0; q < 3; q++) { I.data[k + q] = m[q] * l; J.data[k + q] = 255 * l > 255 ? 255 : 0; } I.data[k + 3] = 255; J.data[k + 3] = Math.abs(l - 1) * 200; }
     A.putImageData(I, 0, 0); B.putImageData(J, 0, 0); c.fillStyle = '#466848'; c.fillRect(0, 0, V.w, V.h); c.fillStyle = '#5c8096'; for (const [x, y] of g.wet) { const p = V.to(x, y); c.beginPath(); c.arc(p[0], p[1], V.s * 1.05, 0, 7); c.fill(); } c.fillStyle = '#ded0ac'; for (const q of g.bunkers) { trace(c, q); c.fill(); } c.drawImage(b, 0, 0); c.save(); trace(c, g.green); c.clip(); c.drawImage(a, 0, 0); c.restore();
   }
+  // A grid laid over the ground and lined up with the putt shows the tilt. Squares are counted from the ball, or from the hole in the closest view.
+  const small = () => !eye && V.s * +$('ggrid').value / 3 < 6;
+  function grid(c) {
+    const D = +$('ggrid').value / 3; if (!D || small()) return; const a = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]), ca = Math.cos(a), sa = Math.sin(a), hole = near === 'hole', o = hole ? pin : ball, N = hole ? 5 : 60, n = Math.ceil(N / D), put = (u, v) => [o[0] + u * ca - v * sa, o[1] + u * sa + v * ca]; c.beginPath();
+    for (const flip of [0, 1]) for (let i = -n; i <= n; i++) { let on = false; for (let u = -N; u <= N; u += hole ? .1 : .25) { const p = flip ? put(i * D, u) : put(u, i * D); if (g.on(...p) && (!eye || V.depth(...p) > (V.big ? .5 : 1))) { const q = V.to(...p); on ? c.lineTo(...q) : c.moveTo(...q); on = true; } else on = false; } }
+    c.strokeStyle = `rgba(255,255,255,${eye ? D < .9 ? .3 : .38 : .5})`; c.lineWidth = 1; c.stroke();
+  }
   function paint(quick) {
     if (!cv.clientWidth) return; view(); base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height; const c = base.getContext('2d'); c.scale(V.r, V.r);
     const { nx, ny, st, x0, y0, zz, kind, sx, sy } = (three || eye || near) && quick !== true ? fine(g) : g, P = zz.map((z, k) => V.to(x0 + k % nx * st, y0 + (k / nx | 0) * st, z)), Q = [];
@@ -118,16 +125,13 @@
       c.fillStyle = c.strokeStyle = `rgb(${m.map(v => Math.min(255, v * l) | 0)})`; c.lineWidth = .7; c.beginPath(); for (const q of [k, k + 1, k + nx + 1, k + nx]) c.lineTo(...P[q]); c.closePath(); c.fill(); c.stroke();
     }
     if (eye) {
-      // A two-yard grid laid over the ground, lined up with the putt, shows the tilt. Close to the hole it is one foot.
-      const a = Math.atan2(pin[1] - ball[1], pin[0] - ball[0]), ca = Math.cos(a), sa = Math.sin(a), o = V.big ? pin : ball, N = V.big ? 5 : 60, D = V.big ? 1 / 3 : 2, put = (u, v) => [o[0] + u * ca - v * sa, o[1] + u * sa + v * ca]; c.beginPath();
-      for (const flip of [0, 1]) for (let v = -N; v <= N + .01; v += D) { let on = false; for (let u = -N; u <= N; u += V.big ? .2 : .5) { const p = flip ? put(v, u) : put(u, v); if (g.on(...p) && V.depth(...p) > (V.big ? .5 : 1)) { const q = V.to(...p); on ? c.lineTo(...q) : c.moveTo(...q); on = true; } else on = false; } }
-      c.strokeStyle = 'rgba(255,255,255,.38)'; c.lineWidth = 1; c.stroke();
+      grid(c);
       c.beginPath(); g.green.forEach((p, i) => { const q = g.green[(i + 1) % g.green.length]; if (V.depth(...p) > .9 && V.depth(...q) > .9) { c.moveTo(...V.to(...p)); c.lineTo(...V.to(...q)); } }); c.strokeStyle = '#10251f'; c.lineWidth = 1.5; c.stroke(); return frame(); }
     trace(c, g.green); c.strokeStyle = '#10251f'; c.lineWidth = 1.5; c.stroke();
     // Height lines every 3 inches, or every inch in a close-up
     c.save(); c.clip(); c.lineWidth = .8; c.strokeStyle = 'rgba(16,37,31,.45)'; c.beginPath();
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i, id = [k, k + 1, k + nx + 1, k + nx], lo = Math.min(...id.map(q => zz[q])), hi = Math.max(...id.map(q => zz[q])); const H = near ? 36 : 12; for (let l = Math.ceil(lo * H); l <= hi * H; l++) { const e = []; for (let q = 0; q < 4; q++) { const a = id[q], b = id[(q + 1) % 4], u = zz[a] - l / H, v = zz[b] - l / H; if (u * v < 0) { const t = u / (u - v); e.push([P[a][0] + (P[b][0] - P[a][0]) * t, P[a][1] + (P[b][1] - P[a][1]) * t]); } } if (e.length > 1) { c.moveTo(...e[0]); c.lineTo(...e[1]); } } }
-    c.stroke(); c.restore(); frame();
+    c.stroke(); c.restore(); grid(c); frame();
   }
   const line = (pts, col, dash) => { cx.beginPath(); pts.forEach(p => cx.lineTo(...V.to(p[0], p[1]))); cx.setLineDash(dash || []); cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.lineWidth = 4.5; cx.stroke(); cx.strokeStyle = col; cx.lineWidth = 2.5; cx.stroke(); cx.setLineDash([]); };
   function dot(p, r, col) { const [x, y] = V.to(p[0], p[1]); if (eye) r *= V.k(p[0], p[1]); if (near === 'hole' && r > 5) r = Math.max(3.5, .0233 * (eye ? V.px?.(p[0], p[1]) || 0 : V.s)); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#10251f'; cx.lineWidth = 1.5; cx.stroke(); }
@@ -215,7 +219,7 @@
     let hi = null, lo = null, n = 0, flat = 0, steep = 0; g.kind.forEach((k, i) => { if (k !== 3) return; const p = [g.x0 + i % g.nx * g.st, g.y0 + (i / g.nx | 0) * g.st, g.zz[i]], s = Math.hypot(g.sx[i], g.sy[i]) * 100; n++; if (s < 3) flat++; if (s >= 5) steep++; if (!hi || p[2] > hi[2]) hi = p; if (!lo || p[2] < lo[2]) lo = p; });
     const m = [V.mx, V.my]; $('gshape').innerHTML = `Highest point: <b>${where(hi, m)}</b>. Lowest: <b>${where(lo, m)}</b>, ${((hi[2] - lo[2]) * 3).toFixed(1)} ft below. About ${Math.round(flat / n * 100)}% of the green slopes under 3%, where a pin and a putt are both manageable. ${Math.round(steep / n * 100)}% is 5% or steeper.`;
   }
-  function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye, wn = near; near = ''; roll = null; extra = []; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && m.every(p => g.on(...p))) [ball, pin] = m; } catch (e) {} if (trip?.id === id) { ball = trip.b; pin = trip.p; $('gtrip').hidden = true; $('gtry').hidden = false; } else if (trip) { trip = null; quit(); } $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; near = wn; read(); paint(); leaves(); if ($('gflow').checked) startFlow(); }
+  function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye, wn = near; near = ''; roll = null; extra = []; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && m.every(p => g.on(...p))) [ball, pin] = m; } catch (e) {} if (trip?.id === id) { ball = trip.b; pin = trip.p; $('gtrip').hidden = true; $('gtry').hidden = false; } else if (trip) { trip = null; quit(); } $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; near = wn; read(); paint(); tips(); leaves(); if ($('gflow').checked) startFlow(); }
   function show() { if (!$('v-green').hidden) open(g?.id && all[g.id] ? g.id : Object.keys(all)[0]); }
 
   cv.onclick = e => {
@@ -229,14 +233,15 @@
   cv.onpointermove = e => { if (sx0 === null || !(e.buttons || e.pointerType === 'touch')) return; if (Math.abs(e.clientX - sx0) > 6) moved = true; if (three && moved) { yaw = yaw0 + (e.clientX - sx0) / 120; cancelAnimationFrame(cv.q); cv.q = requestAnimationFrame(() => paint(true)); } };
   const rest = () => { if (sx0 !== null && three && moved) { cancelAnimationFrame(cv.q); paint(); } sx0 = null; }; addEventListener('pointerup', rest); cv.onpointercancel = rest;
   const press = (ids, on) => ids.forEach(i => $(i).setAttribute('aria-pressed', i === on));
-  const TIP = { gflat: 'The tee is toward the bottom.', g3d: 'Drag sideways to turn it. Heights are stretched 5 times so you can see them.', geye: 'Standing behind the ball. Grid lines are 2 yards apart. Heights are doubled so you can see them.' };
-  for (const i in TIP) $(i).onclick = () => { three = i === 'g3d'; eye = i === 'geye'; press(Object.keys(TIP), i); tips(); paint(); };
-  const tips = () => $('gtip').textContent = eye && near === 'hole' ? 'Close to the hole, on the line the ball comes in. Grid lines are 1 foot apart. Heights are doubled.' : near && !three && !eye ? 'The tee is toward the bottom. Thin lines are 1 inch of height apart.' : TIP[eye ? 'geye' : three ? 'g3d' : 'gflat'];
-  const ZOOM = { gz0: '', gz1: 'putt', gz2: 'hole' }; for (const i in ZOOM) $(i).onclick = () => { near = ZOOM[i]; press(Object.keys(ZOOM), i); tips(); paint(); };
+  const TIP = { gflat: 'The tee is toward the bottom.', g3d: 'Drag sideways to turn it. Heights are stretched 5 times so you can see them.', geye: 'Standing behind the ball. Heights are doubled so you can see them.' };
+  for (const i in TIP) $(i).onclick = () => { three = i === 'g3d'; eye = i === 'geye'; press(Object.keys(TIP), i); paint(); tips(); };
+  const tips = () => { $('gtip').textContent = eye && near === 'hole' ? 'Close to the hole, on the line the ball comes in. Heights are doubled.' : near && !three && !eye ? 'The tee is toward the bottom. Thin lines are 1 inch of height apart.' : TIP[eye ? 'geye' : three ? 'g3d' : 'gflat']; if (+$('ggrid').value && g?.h) $('gtip').textContent += small() ? ' Zoom in to see the grid.' : ` Grid squares are ${$('ggrid').value} ft, lined up with your putt.`; };
+  const ZOOM = { gz0: '', gz1: 'putt', gz2: 'hole' }; for (const i in ZOOM) $(i).onclick = () => { near = ZOOM[i]; press(Object.keys(ZOOM), i); paint(); tips(); };
   // Deals a fair putt: a hole on a playable slope and a ball 8 to 45 feet away.
   $('gnew').onclick = () => { if (trip) return toast('Finish this putt first'); const any = () => { const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), a = Math.min(...xs), b = Math.min(...ys); return [a + Math.random() * (Math.max(...xs) - a), b + Math.random() * (Math.max(...ys) - b)]; }, clear = p => [0, 1, 2, 3].every(i => g.on(p[0] + 3 * Math.cos(i * 1.571), p[1] + 3 * Math.sin(i * 1.571))); for (let n = 0; n < 900; n++) { const p = any(), b = any(), d = Math.hypot(p[0] - b[0], p[1] - b[1]); if (g.on(...p) && g.on(...b) && clear(p) && Math.hypot(g.gx(...p), g.gy(...p)) < .032 && d > 2.7 && d < 15) { pin = p; ball = b; read(); if (sol) { leaves(); return look(); } } } };
   for (const i of ['gball', 'gpin']) $(i).onclick = () => { tap = i.slice(1); press(['gball', 'gpin'], i); };
   $('gflow').onchange = () => $('gflow').checked ? startFlow() : frame();
+  $('ggrid').onchange = () => { try { localStorage.setItem('golf-grid', $('ggrid').value); } catch (e) {} if (g?.h) { paint(); tips(); } };
   $('gsp').onchange = () => { try { localStorage.setItem('golf-stimp', $('gsp').value); } catch (e) {} if (!g?.h) return; read(); leaves(); };
   $('groll').onclick = () => play(path);
   $('gsoft').oninput = $('gcmp').onchange = read;
@@ -273,6 +278,7 @@
   const quit = () => { $('gtrip').hidden = true; $('gtry').hidden = false; $('gq').setAttribute('aria-pressed', false); };
   window.greenList = () => Object.values(all).map(({ id, name, hole }) => ({ id, name, hole })); window.greenLoad = id => load(all[id]); window.greenStamp = () => stamp;
   window.greenFor = id => !!all[id]; window.openGreen = id => { g = { id }; location.hash = 'green'; setTimeout(() => $('gbox').scrollIntoView(), 60); };
+  try { const v = localStorage.getItem('golf-grid'); if (v) $('ggrid').value = v; } catch (e) {}
   try { const v = localStorage.getItem('golf-stimp'); if (v) $('gsp').value = v; } catch (e) {}
   $('gkey').innerHTML = ['0-1%', '1-2%', '2-3%', '3-4%', '4-5%', '6%+'].map((t, i) => `<span><i style="background:rgb(${SCALE[i][1]})"></i>${t}</span>`).join('');
   store.collection('settings').onSnapshot(q => {
