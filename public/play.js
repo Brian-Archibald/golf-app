@@ -51,9 +51,9 @@
   // Picks a club for the target, and how much of a swing to use when even the shortest club is too long.
   function choose() { const y = dist(ball, aim) * slope() / (LIE[n ? lie : 'tee'] || LIE.g)[0]; club = best(y); part = Math.max(15, Math.min(100, Math.round(y / golfClubs()[club] * 20) * 5)); if (part > 88) part = 100; }
   function text() {
-    const far = dist(ball, pin), t = dist(ball, aim), plays = Math.round(t * slope()), on = lie === 'green', done = $('pdone').dataset.done === '1';
+    const far = dist(ball, pin), t = dist(ball, aim), plays = Math.round(t * slope()), on = lie === 'green', edge = !on && (lie === 'g' || lie === 'd') && n > 0 && G.k(...ball) === 2, done = $('pdone').dataset.done === '1';
     $('pinfo').innerHTML = done ? '' : on ? `<b>On the green, ${Math.round(far * 3)} ft from the hole.</b>` : `<b>Shot ${n + 1}, ${Math.round(far)} yards to the hole.</b>${n ? ` You're ${SAY[lie]}.` : ''}<br>Target: ${Math.round(t)} yards${plays !== Math.round(t) ? `, plays ${plays}` : ''}${dist(aim, pin) > 3 ? `, leaves ${Math.round(dist(aim, pin))}` : ''}.`;
-    $('pshot').hidden = on || done; $('pputt').hidden = !on || done; $('pputt').textContent = far < .5 ? 'Tap it in' : 'Putt it out'; if ($('pclub').dataset.k !== clubs().join()) { $('pclub').innerHTML = clubs().map(([c, y]) => `<option value="${c}">${c}, ${y}</option>`).join(''); $('pclub').dataset.k = clubs().join(); }
+    $('pshot').hidden = on || done; $('pputt').hidden = !(on || edge) || done; $('pputt').textContent = edge ? 'Putt from here' : far < .5 ? 'Tap it in' : 'Putt it out'; if ($('pclub').dataset.k !== clubs().join()) { $('pclub').innerHTML = clubs().map(([c, y]) => `<option value="${c}">${c}, ${y}</option>`).join(''); $('pclub').dataset.k = clubs().join(); }
     $('pclub').value = club; $('ppart').value = part; $('ppt').textContent = part === 100 ? 'Full swing' : `${part}% swing, about ${Math.round(golfClubs()[club] * part / 100)} yards`;
     $('plog').innerHTML = log.map((x, i) => `<li>${x}</li>`).join('');
     const s = scores()[id] || []; $('pavg').textContent = s.length ? `Practice scores here: ${s.slice(-8).join(', ')}. Average ${(s.reduce((a, b) => a + b, 0) / s.length).toFixed(1)} over ${s.length}.` : '';
