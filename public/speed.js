@@ -1,5 +1,15 @@
 // Green speed. Times a putt out and back on a flat spot, works out the speed, and keeps a reading per course.
 (() => {
+  // Speeds people have reported, looked up Dec 28, 2026: a starting number, then what was said. Reports are single days, often old.
+  const B = [10, 'Reported at 9 to 11 by the resort’s superintendent, and around 10 by architect Tom Doak. Wind and season change it.'], T = [10.5, 'The SCGA put everyday play at 10 to 11. Tour week runs about 12.5.'];
+  const SEEN = {
+    NR: [10.5, 'No number found. A course rater called the new Valley and Oaks greens fairly fast, so this is an estimate.'],
+    'bandon-dunes': B, 'pacific-dunes': B, 'bandon-trails': B, 'old-macdonald': B, 'sheep-ranch': B, 'torrey-south': T, 'torrey-north': T,
+    aviara: [11, 'Listed at 11.5 for the 2022 LPGA event. A visitor said about 11.'], maderas: [11, 'A golfer said about 11 in 2023. Another once said over 12.'],
+    'monarch-beach': [10, 'An old review said 10. Later ones say medium-fast.'], 'sterling-hills': [9.5, 'A golfer said about 9.5 some years ago. Others say moderate to fast.'],
+    'coyote-hills': [9.5, 'Golfers have said anywhere from 8 to 12, most often about 9.'], wilshire: [12, 'Kept at 12 to 12.5 for the LPGA, and a visitor said 12. That was before the 2025 restoration.'],
+    'strawberry-farms': [9.5, 'No solid number. Golfers disagree, from slow to fast, so this is an estimate.'], 'oak-creek': [9.5, 'Golfers have said 8.7 to 10.5. A November 2026 review called it medium.']
+  };
   const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
   let list = [], rolls = [], from = null, took = 0, tick = 0;
   // A stimpmeter lets the ball go at 6 feet a second. A ball slowing evenly to a stop over D feet in T seconds slows at 2D/T², so its reading would be 9T²/D.
@@ -12,7 +22,7 @@
   function draw() {
     const N = names(), opts = Object.entries(N).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join(''), c = $('spc').value || courseNow(); if ($('spc').dataset.k !== opts) { $('spc').innerHTML = opts; $('spc').dataset.k = opts; } $('spc').value = N[c] ? c : 'NR';
     const mine = list.filter(x => x.c === $('spc').value).sort((a, b) => a.at < b.at ? 1 : -1), by = ['Morning', 'Afternoon'].map(p => [p, mine.filter(x => part(x.at.slice(11)) === p)]).filter(x => x[1].length);
-    $('spsum').innerHTML = by.length ? by.map(([p, a]) => { const v = mean(a.map(x => x.v)); return `<div class="l"><span>${p}: <b>${v.toFixed(1)}</b> from ${a.length} ${a.length === 1 ? 'reading' : 'readings'}</span><button data-use="${v}">Use ${half(v)}</button></div>`; }).join('') : '<p class="m">No readings here yet.</p>';
+    $('spsum').innerHTML = by.length ? by.map(([p, a]) => { const v = mean(a.map(x => x.v)); return `<div class="l"><span>${p}: <b>${v.toFixed(1)}</b> from ${a.length} ${a.length === 1 ? 'reading' : 'readings'}</span><button data-use="${v}">Use ${half(v)}</button></div>`; }).join('') : '<p class="m">None of your own readings here yet.</p>'; const e = SEEN[$('spc').value]; $('spsum').innerHTML += e ? `<div class="l"><span>${/an estimate/.test(e[1]) ? 'Estimate' : 'Reported online'}: start at <b>${e[0]}</b></span><button data-use="${e[0]}">Use ${e[0]}</button></div><p class="m">${e[1]}</p>` : '';
     $('splist').innerHTML = mine.map(x => `<div class="l"><span>${new Date(x.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}: <b>${x.v.toFixed(1)}</b>${x.how === 'told' ? ', from the course' : ''}</span><button data-del="${esc(x.id)}" aria-label="Delete the ${x.v.toFixed(1)} reading">Delete</button></div>`).join(''); $('sphist').hidden = !mine.length;
     const v = result(), next = rolls.length % 2 ? 'back the other way' : 'out'; $('sprolls').innerHTML = rolls.map((r, i) => `<li>${i % 2 ? 'Back' : 'Out'}: ${r.d} ft in ${r.t.toFixed(1)} seconds</li>`).join('');
     $('spstep').textContent = `Putt ${rolls.length + 1}: ${next}.`; $('spout').innerHTML = v ? `<b>Green speed: about ${v.toFixed(1)}.</b> ${rolls.length < 4 ? 'Another putt each way makes it more reliable.' : 'Good sample.'}` : ''; $('spkeep').hidden = !v; $('spredo').hidden = !rolls.length;
