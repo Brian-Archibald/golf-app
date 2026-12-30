@@ -85,5 +85,7 @@
   function open(k) { const L = list(); $('pnone').hidden = !!L.length; $('pbox').hidden = !L.length; if (!L.length) return; id = L.some(x => x.id === k) ? k : L[0].id; $('ppick').innerHTML = greenOptions(L); $('ppick').value = id; G = greenLoad(id); const h = G.hole; let c = ''; h.m.replace(/([tgsdw])(\d+)/g, (_, a, b) => { c += a.repeat(+b); }); H = { ...h, c }; build(); pin = [...G.pin]; newPin(); start(); }
   window.playHole = k => { id = k; G = null; location.hash = 'play'; }; window.canPlay = k => list().some(x => x.id === k);
   const show = () => { if ($('v-play').hidden) return; if (!G || G.stamp !== greenStamp()) { open(id); if (G) G.stamp = greenStamp(); } else fit(); };
+  // Maps can finish loading after the page opens.
+  store.collection('settings').onSnapshot(() => { if (!G && !$('v-play').hidden) setTimeout(show); });
   addEventListener('hashchange', () => setTimeout(show)); addEventListener('resize', () => { if (G && !$('v-play').hidden && cv.clientWidth !== V.w) fit(); }); setTimeout(show, 30);
 })();

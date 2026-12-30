@@ -273,10 +273,10 @@
     try {
       const d = JSON.parse(await f.text()); if (d.type !== 'golf-green' || !Array.isArray(d.greens)) throw 0;
       for (const x of d.greens) if (!/^[\w:-]+$/.test(x.id) || !(x.nx > 3 && x.ny > 3) || x.z?.length !== x.nx * x.ny || x.ok?.length !== x.z.length || !(x.green?.length > 5) || !Array.isArray(x.bunkers) || x.pin?.length !== 2) throw 0;
-      for (const x of d.greens) await store.doc('settings/green-' + x.id).set(x); open((d.greens.find(x => !x.flat) || d.greens[0]).id); toast(d.greens.length > 1 ? `${d.greens.length} greens added` : `${d.greens[0].name} added`);
-    } catch (x) { toast('That is not a green file'); }
+      await store.maps(d.greens); open((d.greens.find(x => !x.flat) || d.greens[0]).id); toast(d.greens.length > 1 ? `${d.greens.length} greens added` : `${d.greens[0].name} added`);
+    } catch (x) { toast(x?.name && !['SyntaxError', 'TypeError'].includes(x.name) ? 'That did not save. Your phone may be out of space' : 'That is not a green file'); }
   };
-  $('gdel').onclick = () => { const id = g.id, d = all[id]; store.doc('settings/green-' + id).delete(); toast('Deleted', () => store.doc('settings/green-' + id).set(d)); };
+  $('gdel').onclick = async () => { const id = g.id, d = all[id]; try { await store.doc('settings/green-' + id).delete(); } catch (e) { return toast('That did not delete'); } toast('Deleted', () => store.doc('settings/green-' + id).set(d)); };
   // The hole page links here when it has a green for the hole.
   // Practice round: putts are counted, and each miss is played from where it stops.
   let trip = null, stamp = 0;
