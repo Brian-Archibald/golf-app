@@ -57,7 +57,7 @@
   // Your own play for a hole and tee: the one for today's conditions, else the any-time one.
   const mine = o => plays[o.id + '|' + s.t] || [], active = o => (s.w && mine(o).find(x => x.w === s.w)) || mine(o).find(x => x.w === 'Any time');
   const at = h => {
-    const c = C(); if (c) return { k: '', i: h - 1, id: s.c + ':' + h, label: c.nines ? `${c.nines[h > 9 ? 1 : 0]} ${(h - 1) % 9 + 1}` : `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], real: c.real?.[s.t]?.[h - 1], up: c.up?.[h - 1] ?? 0, level: c.up?.[h - 1] === undefined, end: c.end?.[h], best: c.best?.[s.t]?.[h], note: c.note?.[h]?.(s.t), len: t => c.yds[t]?.[h - 1] };
+    const c = C(); if (c) return { k: '', i: h - 1, id: c.ids ? c.ids[h - 1] : s.c + ':' + h, label: c.nines ? `${c.nines[(h - 1) / 9 | 0]} ${(h - 1) % 9 + 1}` : `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], real: c.real?.[s.t]?.[h - 1], up: c.up?.[h - 1] ?? 0, level: c.up?.[h - 1] === undefined, end: c.end?.[h], best: c.best?.[s.t]?.[h], note: c.note?.[h]?.(s.t), len: t => c.yds[t]?.[h - 1] };
     const k = s.r[h > 9 ? 1 : 0], i = (h - 1) % 9, n = NINES[k]; return { k, i, id: k + (i + 1), label: `${n.name} ${i + 1}`, len: t => n[t]?.[i], end: n.end?.[i + 1], par: n.par[i], yds: n[s.t][i], real: n.real?.[s.t]?.[i], up: n.upT?.[s.t]?.[i] ?? n.up[i], note: n.note[i + 1]?.(s.t) }; };
   // The club that goes closest to the distance; the driver is only used off the tee. In simulated tries this beat taking extra club.
   const pick = d => { const l = Object.entries(clubs).filter(([c, y]) => c !== 'Driver' && y); return d > Math.max(...l.map(([, y]) => y)) + 7 ? undefined : l.sort((a, b) => Math.abs(a[1] - d) - Math.abs(b[1] - d))[0][0]; };

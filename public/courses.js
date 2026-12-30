@@ -43,8 +43,9 @@ const COURSES = {
     cr: {"Gold":[66.1,116],"White":[69,124],"Blue":[71,129],"Black":[73,134]},
     yds: {"Gold":[316,277,145,360,371,421,113,251,454,286,104,540,302,296,117,427,130,333],"White":[364,335,164,402,393,463,133,282,492,337,137,564,385,309,134,430,148,364],"Blue":[390,377,179,420,429,497,151,295,514,361,163,595,410,324,144,479,163,385],"Black":[410,422,211,437,446,521,177,317,558,369,180,630,432,343,166,501,177,403]} },
   // Trails and Canyon after the 2024-25 rebuild. `up` is feet from tee to green and `real` is yards, both from Arccos on the II tee.
-  mulholland: { name: 'Mulholland', nines: ['Trails', 'Canyon'], tee: 'II', par: [4,5,3,5,4,4,4,3,4,4,3,4,4,5,4,4,4,3], si: [11,1,7,3,5,9,15,13,17,4,8,6,10,12,2,14,16,18],
-    cr: { I: [70.9,132], II: [69.1,127], III: [66.4,121] }, up: [-17,61,-17,-60,40,37,-59,-6,-23,66,-85,-49,-72,72,81,-66,-72,-25], real: { II: [256,426,167,526,313,273,310,144,274,336,191,431,379,499,411,358,286,124] },
+  // All 27 Mulholland holes are here: Trails 1 to 9, Canyon 10 to 18, Vista 19 to 27. The other pairings are made from it below.
+  mulholland: { name: 'Mulholland Trails/Canyon', club: 'Mulholland', nines: ['Trails', 'Canyon', 'Vista'], tee: 'II', par: [4,5,3,5,4,4,4,3,4,4,3,4,4,5,4,4,4,3,4,3,4,3,4,5,4,4,4], si: [11,1,7,3,5,9,15,13,17,4,8,6,10,12,2,14,16,18],
+    cr: { I: [70.9,132], II: [69.1,127], III: [66.4,121] }, up: [-17,61,-17,-60,40,37,-59,-6,-23,66,-85,-49,-72,72,81,-66,-72,-25,-35], real: { II: [256,426,167,526,313,273,310,144,274,336,191,431,379,499,411,358,286,124,346] },
     best: { II: { 5: '3-wood', 6: '3-wood', 8: '5-iron' } }, // tee club that scored best in simulated tries, where it isn't the usual pick
     note: {
       1: t => { const k = { I: 37, II: 0, III: -38 }[t]; return `Driver at the middle, just right of the bunker on the left. From II it beat every other club in simulated tries, and it can finish close to the green. The creek crosses about ${100 + k} yards out. Bunkers sit at ${208 + k} on the left and ${218 + k} to ${225 + k} on the right, then one against the front left of the green.`; },
@@ -64,10 +65,20 @@ const COURSES = {
       15: t => { const k = { I: 26, II: 0, III: -21 }[t]; return `Driver at the middle of the fairway, well left of the line to the green: the hole bends left off the tee, then back right. From II it beat 3-wood by a little in simulated tries. The hole climbs 81 feet, so plan on three shots and take bogey happily. Trees line the left side from about ${190 + k} yards. Bunkers sit at both front corners of the green, which falls 4.5 feet from back to front: stay below the hole.`; },
       16: t => { const k = { I: 8, II: 0, III: -15 }[t]; return `Driver, well right of the line to the green, which sits back to the left. From II, driver, 3-wood and 4-hybrid came within about 0.06 of a shot in simulated tries, so hit the one you trust. The hole drops 66 feet. The fairway is about 50 yards wide at ${200 + k}, with two bunkers in the trees on the right from about ${250 + k} to ${290 + k}. The green is small, with bunkers left and in front.`; },
       17: t => { const k = { I: 36, II: 0, III: -31 }[t]; return `Driver at the middle of the fairway, which sits left of the line to the green. From II it beat 3-wood by a little in simulated tries, and it leaves a short pitch. The hole drops 72 feet. Going for the green isn't worth it with your distances: the pond in front runs from about ${225 + k} to ${250 + k} yards, with a long bunker right behind it. A bunker also sits on the left at about ${215 + k} to ${225 + k}, and trees line the right. One visitor saw an irons-only sign on this tee, so check before you pull driver.`; },
-      18: () => '9-iron at the middle. From II it beat 8-iron by about 0.1 of a shot in simulated tries, and gap wedge by a quarter. It drops 25 feet. The big bunker in front ends about 12 yards short of center, and two more sit left of the green.'
+      18: () => '9-iron at the middle. From II it beat 8-iron by about 0.1 of a shot in simulated tries, and gap wedge by a quarter. It drops 25 feet. The big bunker in front ends about 12 yards short of center, and two more sit left of the green.',
+      19: t => { const k = { I: 25, II: 0, III: -19 }[t]; return `Driver, a little left of the line to the green. From II, driver and 3-wood came within about 0.02 of a shot in simulated tries, so hit the one you trust. The ponds are done by about ${170 + k} yards and the fairway starts there, 35 to 40 yards wide. A long bunker sits on the right from about ${220 + k} to ${250 + k}. No bunkers at the green, but it falls 4.4 feet from back left to front right: stay below the hole.`; }
     },
-    yds: { I: [319,445,166,553,334,331,323,147,299,378,205,452,398,506,435,366,319,143], II: [282,427,158,516,321,286,302,132,278,354,189,428,372,489,409,358,283,128], III: [244,418,138,461,308,269,294,106,263,239,169,410,336,370,388,343,252,109] } },
+    yds: { I: [319,445,166,553,334,331,323,147,299,378,205,452,398,506,435,366,319,143,375,167,357,188,421,514,316,421,373], II: [282,427,158,516,321,286,302,132,278,354,189,428,372,489,409,358,283,128,350,140,348,167,408,481,302,402,357], III: [244,418,138,461,308,269,294,106,263,239,169,410,336,370,388,343,252,109,331,120,330,141,325,444,285,377,318] } },
   'oak-creek': { name: 'Oak Creek', par: [4,4,3,4,4,5,3,4,4,5,3,4,4,4,4,4,3,5], si: [12,16,14,10,2,4,8,18,6,11,5,3,15,17,1,13,7,9],
     cr: {"White":[69.2,127],"Gold":[71.2,130],"Black":[72.5,133]},
     yds: {"White":[342,353,154,397,391,506,180,332,401,498,179,375,360,316,398,349,175,481],"Gold":[360,371,163,415,419,541,199,355,431,513,189,400,368,344,415,360,211,489],"Black":[384,387,173,429,434,558,222,367,456,525,209,430,384,360,434,370,228,500]} }
 };
+// A round made of two of a club's nines. Holes keep their own ids, so maps, notes and plays carry over.
+(() => {
+  const b = COURSES.mulholland, pair = (key, x, y, si, cr) => {
+    const at = [x, y].flatMap(n => Array.from({ length: 9 }, (_, i) => n * 9 + i)), arr = a => at.map(i => a[i]), all = o => Object.fromEntries(Object.entries(o).map(([k, a]) => [k, arr(a)])), by = o => Object.fromEntries(at.map((i, h) => [h + 1, o[i + 1]]).filter(e => e[1]));
+    COURSES[key] = { ...b, name: `${b.club} ${b.nines[x]}/${b.nines[y]}`, nines: [b.nines[x], b.nines[y]], of: 'mulholland', ids: at.map(i => 'mulholland:' + (i + 1)), par: arr(b.par), si, cr, up: arr(b.up), real: all(b.real), yds: all(b.yds), best: { II: by(b.best.II) }, note: by(b.note) };
+  };
+  pair('mulholland-cv', 1, 2, [3,7,5,9,11,1,13,15,17,12,14,8,16,2,10,18,4,6], { I: [72.1,133], II: [70.5,129], III: [67.4,121] });
+  pair('mulholland-vt', 2, 0, [11,13,7,15,1,9,17,3,5,12,2,8,4,6,10,16,14,18], { I: [70.8,131], II: [69,127], III: [66.9,122] });
+})();

@@ -16,11 +16,11 @@
   const reading = r => 9 * r.t * r.t / r.d, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   // Uphill and downhill cancel out this way, even on a slight slope.
   const result = () => { const [a, b] = [0, 1].map(k => rolls.filter((_, i) => i % 2 === k).map(reading)); return a.length && b.length ? 2 * mean(a) * mean(b) / (mean(a) + mean(b)) : null; };
-  const half = v => Math.min(14, Math.max(7, Math.round(v * 2) / 2)), names = () => ({ NR: 'North Ranch', ...Object.fromEntries(Object.entries(courseList()).map(([k, c]) => [k, c.name])) });
+  const half = v => Math.min(14, Math.max(7, Math.round(v * 2) / 2)), names = () => ({ NR: 'North Ranch', ...Object.fromEntries(Object.entries(courseList()).filter(([, c]) => !c.of).map(([k, c]) => [k, c.club || c.name])) });
   const use = v => { $('gsp').value = half(v); $('gsp').dispatchEvent(new Event('change')); };
   const part = t => +t.slice(0, 2) < 12 ? 'Morning' : 'Afternoon';
   function draw() {
-    const N = names(), opts = Object.entries(N).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join(''), c = $('spc').value || courseNow(); if ($('spc').dataset.k !== opts) { $('spc').innerHTML = opts; $('spc').dataset.k = opts; } $('spc').value = N[c] ? c : 'NR';
+    const N = names(), opts = Object.entries(N).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join(''), c = $('spc').value || courseList()[courseNow()]?.of || courseNow(); if ($('spc').dataset.k !== opts) { $('spc').innerHTML = opts; $('spc').dataset.k = opts; } $('spc').value = N[c] ? c : 'NR';
     const mine = list.filter(x => x.c === $('spc').value).sort((a, b) => a.at < b.at ? 1 : -1), by = ['Morning', 'Afternoon'].map(p => [p, mine.filter(x => part(x.at.slice(11)) === p)]).filter(x => x[1].length);
     $('spsum').innerHTML = by.length ? by.map(([p, a]) => { const v = mean(a.map(x => x.v)); return `<div class="l"><span>${p}: <b>${v.toFixed(1)}</b> from ${a.length} ${a.length === 1 ? 'reading' : 'readings'}</span><button data-use="${v}">Use ${half(v)}</button></div>`; }).join('') : '<p class="m">None of your own readings here yet.</p>'; const e = SEEN[$('spc').value]; $('spsum').innerHTML += e ? `<div class="l"><span>${/an estimate/.test(e[1]) ? 'Estimate' : 'Reported online'}: start at <b>${e[0]}</b></span><button data-use="${e[0]}">Use ${e[0]}</button></div><p class="m">${e[1]}</p>` : '';
     $('splist').innerHTML = mine.map(x => `<div class="l"><span>${new Date(x.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}: <b>${x.v.toFixed(1)}</b>${x.how === 'told' ? ', from the course' : ''}</span><button data-del="${esc(x.id)}" aria-label="Delete the ${x.v.toFixed(1)} reading">Delete</button></div>`).join(''); $('sphist').hidden = !mine.length;
@@ -44,7 +44,7 @@
   $('sptold').onclick = () => { const v = parseFloat($('spv').value); if (!(v >= 5 && v <= 16)) return toast('Type a speed from 5 to 16'); $('spv').value = ''; add(v, 'told'); };
   $('spc').onchange = draw;
   $('v-green').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.use) { use(+b.dataset.use); toast(`Green speed is set to ${$('gsp').value}`); } if (b.dataset.del) { const old = list; keep(list.filter(x => x.id !== +b.dataset.del)); toast('Deleted', () => keep(old)); } });
-  window.openSpeed = c => { location.hash = 'green'; if (c) $('spc').value = c; draw(); setTimeout(() => $('gspeed').scrollIntoView(), 90); };
+  window.openSpeed = c => { location.hash = 'green'; if (c) $('spc').value = courseList()[c]?.of || c; draw(); setTimeout(() => $('gspeed').scrollIntoView(), 90); };
   $('gspgo').onclick = () => $('gspeed').scrollIntoView({ behavior: 'smooth' });
   store.collection('settings').onSnapshot(q => { list = q.docs.find(d => d.id === 'green-speeds')?.data().list || []; draw(); });
 })();
