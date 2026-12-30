@@ -225,8 +225,11 @@
     let hi = null, lo = null, n = 0, flat = 0, steep = 0; g.kind.forEach((k, i) => { if (k !== 3) return; const p = [g.x0 + i % g.nx * g.st, g.y0 + (i / g.nx | 0) * g.st, g.zz[i]], s = Math.hypot(g.sx[i], g.sy[i]) * 100; n++; if (s < 3) flat++; if (s >= 5) steep++; if (!hi || p[2] > hi[2]) hi = p; if (!lo || p[2] < lo[2]) lo = p; });
     const xs = g.green.map(p => p[0]), ys = g.green.map(p => p[1]), m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; $('gshape').innerHTML = `Highest point: <b>${where(hi, m)}</b>. Lowest: <b>${where(lo, m)}</b>, ${((hi[2] - lo[2]) * 3).toFixed(1)} ft below. About ${Math.round(flat / n * 100)}% of the green slopes under 3%, where a pin and a putt are both manageable. ${Math.round(steep / n * 100)}% is 5% or steeper.`;
   }
-  function open(id) { g = all[id] ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye, wn = near; near = ''; roll = null; extra = []; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && can(m[0]) && g.on(...m[1])) [ball, pin] = m; } catch (e) {} if (trip?.id === id) { ball = trip.b; pin = trip.p; $('gtrip').hidden = true; $('gtry').hidden = false; } else if (trip) { trip = null; quit(); } $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; near = wn; read(); paint(); tips(); leaves(); if ($('gflow').checked) startFlow(); }
-  function show() { if (!$('v-green').hidden) open(g?.id && all[g.id] ? g.id : Object.keys(all)[0]); }
+  // Greens in a fixed order, North Ranch first. A flat one has an outline but no slope map, so it can't be studied.
+  const sorted = () => Object.values(all).sort((a, b) => (a.course !== 'North Ranch') - (b.course !== 'North Ranch') || String(a.course).localeCompare(b.course) || String(a.name).localeCompare(b.name, 'en', { numeric: true })), study = () => sorted().filter(x => !x.flat);
+  window.greenOptions = l => { const c = [...new Set(l.map(x => x.course))], o = x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`; return c.length < 2 ? l.map(o).join('') : c.map(k => `<optgroup label="${esc(k || 'Other')}">${l.filter(x => x.course === k).map(o).join('')}</optgroup>`).join(''); };
+  function open(id) { g = all[id] && !all[id].flat ? load(all[id]) : null; $('gnone').hidden = !!g; $('gbox').hidden = !g; $('gdel').hidden = !g; if (!g) return; $('gpick').value = id; const was = eye, wn = near; near = ''; roll = null; extra = []; sol = path = mine = hidden = null; pin = [...g.pin]; ball = null; eye = false; view(); let far = 0; for (const p of g.green) { const q = [V.mx + (p[0] - V.mx) * .75, V.my + (p[1] - V.my) * .75], d = Math.hypot(q[0] - pin[0], q[1] - pin[1]); if (g.on(...q) && q[1] < pin[1] && Math.hypot(g.gx(...q), g.gy(...q)) < .045 && d > far && d < 13) { far = d; ball = q; } } ball ||= [pin[0], pin[1] - 5]; try { const m = JSON.parse(localStorage.getItem('golf-greens') || '{}')[id]; if (m?.length === 2 && can(m[0]) && g.on(...m[1])) [ball, pin] = m; } catch (e) {} if (trip?.id === id) { ball = trip.b; pin = trip.p; $('gtrip').hidden = true; $('gtry').hidden = false; } else if (trip) { trip = null; quit(); } $('gsrc').textContent = `${g.name}. Source: ${g.source}.`; base = null; view(); shape(); eye = was; near = wn; read(); paint(); tips(); leaves(); if ($('gflow').checked) startFlow(); }
+  function show() { if (!$('v-green').hidden) open(g?.id && all[g.id] && !all[g.id].flat ? g.id : study()[0]?.id); }
 
   cv.onclick = e => {
     if (moved) return; const b = cv.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; let p;
@@ -270,7 +273,7 @@
     try {
       const d = JSON.parse(await f.text()); if (d.type !== 'golf-green' || !Array.isArray(d.greens)) throw 0;
       for (const x of d.greens) if (!/^[\w:-]+$/.test(x.id) || !(x.nx > 3 && x.ny > 3) || x.z?.length !== x.nx * x.ny || x.ok?.length !== x.z.length || !(x.green?.length > 5) || !Array.isArray(x.bunkers) || x.pin?.length !== 2) throw 0;
-      for (const x of d.greens) await store.doc('settings/green-' + x.id).set(x); open(d.greens[0].id); toast(d.greens.length > 1 ? `${d.greens.length} greens added` : `${d.greens[0].name} added`);
+      for (const x of d.greens) await store.doc('settings/green-' + x.id).set(x); open((d.greens.find(x => !x.flat) || d.greens[0]).id); toast(d.greens.length > 1 ? `${d.greens.length} greens added` : `${d.greens[0].name} added`);
     } catch (x) { toast('That is not a green file'); }
   };
   $('gdel').onclick = () => { const id = g.id, d = all[id]; store.doc('settings/green-' + id).delete(); toast('Deleted', () => store.doc('settings/green-' + id).set(d)); };
@@ -285,8 +288,8 @@
     $('gnext').onclick = () => { const t = trip; if (r.end === 'in' || !off && far < 1.5) { trip = null; quit(); return puttDone(t.n + (r.end === 'in' ? 0 : 1)); } if (off) { trip = null; quit(); return puttDone(t.n, at); } trip.b = [r.x, r.y]; ball = [r.x, r.y]; $('gtrip').hidden = true; $('gtry').hidden = false; read(); };
   }
   const quit = () => { $('gtrip').hidden = true; $('gtry').hidden = false; $('gq').setAttribute('aria-pressed', false); };
-  window.greenList = () => Object.values(all).map(({ id, name, hole }) => ({ id, name, hole })); window.greenLoad = id => load(all[id]); window.greenStamp = () => stamp;
-  window.greenFor = id => !!all[id]; window.openGreen = id => { g = { id }; location.hash = 'green'; setTimeout(() => $('gbox').scrollIntoView(), 60); };
+  window.greenList = () => sorted().map(({ id, name, hole, course }) => ({ id, name, hole, course })); window.greenLoad = id => load(all[id]); window.greenStamp = () => stamp;
+  window.greenFor = id => !!all[id] && !all[id].flat; window.greenFlat = id => !!all[id]?.flat; window.openGreen = id => { g = { id }; location.hash = 'green'; setTimeout(() => $('gbox').scrollIntoView(), 60); };
   try { const v = localStorage.getItem('golf-fringe'); if (v) $('gfr').value = v; } catch (e) {}
   try { const v = localStorage.getItem('golf-grid'); if (v) $('ggrid').value = v; } catch (e) {}
   try { const v = localStorage.getItem('golf-stimp'); if (v) $('gsp').value = v; } catch (e) {}
@@ -294,7 +297,7 @@
   store.collection('settings').onSnapshot(q => {
     const now = {}; for (const d of q.docs) if (d.id.startsWith('green-') && d.id !== 'green-speeds') { const x = d.data(); now[x.id] = x; }
     const a = Object.keys(now).join(), same = a === Object.keys(all).join() && Object.keys(all).length; all = now; stamp++; if (same) return;
-    $('gpick').innerHTML = Object.values(all).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''); $('gpl').hidden = !a; show();
+    $('gpick').innerHTML = greenOptions(study()); $('gpl').hidden = !a; show();
   });
   addEventListener('hashchange', () => setTimeout(show)); addEventListener('resize', () => { if (g && !$('v-green').hidden && cv.clientWidth !== V.w) paint(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); }); setTimeout(show);
 })();

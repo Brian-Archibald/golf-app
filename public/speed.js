@@ -8,7 +8,7 @@
     aviara: [11, 'Listed at 11.5 for the 2022 LPGA event. A visitor said about 11.'], maderas: [11, 'A golfer said about 11 in 2023. Another once said over 12.'],
     'monarch-beach': [10, 'An old review said 10. Later ones say medium-fast.'], 'sterling-hills': [9.5, 'A golfer said about 9.5 some years ago. Others say moderate to fast.'],
     'coyote-hills': [9.5, 'Golfers have said anywhere from 8 to 12, most often about 9.'], wilshire: [12, 'Kept at 12 to 12.5 for the LPGA, and a visitor said 12. That was before the 2025 restoration.'],
-    'strawberry-farms': [9.5, 'No solid number. Golfers disagree, from slow to fast, so this is an estimate.'], 'oak-creek': [9.5, 'Golfers have said 8.7 to 10.5. A November 2026 review called it medium.']
+    'strawberry-farms': [9.5, 'No solid number. Golfers disagree, from slow to fast, so this is an estimate.'], mulholland: [9, 'No number found. Early 2026 reviews called the Canyon greens slow to medium-slow, once just after aeration, so this is an estimate.'], 'oak-creek': [9.5, 'Golfers have said 8.7 to 10.5. A November 2026 review called it medium.']
   };
   const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
   let list = [], rolls = [], from = null, took = 0, tick = 0;

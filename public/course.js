@@ -49,7 +49,7 @@
   const all18 = () => ({ ...COURSES, ...Object.fromEntries(own.map(c => [c.id, c])) }), C = () => s.c === 'NR' ? null : all18()[s.c];
   const total = a => a.reduce((x, y) => x + y, 0), teesOf = () => C() ? Object.keys(C().yds) : TEES;
   // First visit to a course starts from the tee closest to North Ranch III in length.
-  const tee0 = () => teesOf().includes(s.ts?.[s.c]) ? s.ts[s.c] : C() ? teesOf().sort((a, b) => Math.abs(total(C().yds[a]) - 6100) - Math.abs(total(C().yds[b]) - 6100))[0] : 'III';
+  const tee0 = () => teesOf().includes(s.ts?.[s.c]) ? s.ts[s.c] : C()?.tee ? C().tee : C() ? teesOf().sort((a, b) => Math.abs(total(C().yds[a]) - 6100) - Math.abs(total(C().yds[b]) - 6100))[0] : 'III';
   const go = c => { s.c = c === 'NR' || all18()[c] ? c : 'NR'; s.t = tee0(); s.h = 1; };
   const today = () => new Date().toDateString();
   let clubs = { ...START }, notes = {}, plays = {}, ends = {}, goal = 9.9, now = null, s = { c: 'NR', r: 'VO', t: 'III', h: 1, ts: {} };
@@ -57,7 +57,7 @@
   // Your own play for a hole and tee: the one for today's conditions, else the any-time one.
   const mine = o => plays[o.id + '|' + s.t] || [], active = o => (s.w && mine(o).find(x => x.w === s.w)) || mine(o).find(x => x.w === 'Any time');
   const at = h => {
-    const c = C(); if (c) return { k: '', i: h - 1, id: s.c + ':' + h, label: `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], up: 0, len: t => c.yds[t]?.[h - 1] };
+    const c = C(); if (c) return { k: '', i: h - 1, id: s.c + ':' + h, label: c.nines ? `${c.nines[h > 9 ? 1 : 0]} ${(h - 1) % 9 + 1}` : `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], real: c.real?.[s.t]?.[h - 1], up: c.up?.[h - 1] ?? 0, level: c.up?.[h - 1] === undefined, end: c.end?.[h], best: c.best?.[s.t]?.[h], note: c.note?.[h]?.(s.t), len: t => c.yds[t]?.[h - 1] };
     const k = s.r[h > 9 ? 1 : 0], i = (h - 1) % 9, n = NINES[k]; return { k, i, id: k + (i + 1), label: `${n.name} ${i + 1}`, len: t => n[t]?.[i], end: n.end?.[i + 1], par: n.par[i], yds: n[s.t][i], real: n.real?.[s.t]?.[i], up: n.upT?.[s.t]?.[i] ?? n.up[i], note: n.note[i + 1]?.(s.t) }; };
   // The club that goes closest to the distance; the driver is only used off the tee. In simulated tries this beat taking extra club.
   const pick = d => { const l = Object.entries(clubs).filter(([c, y]) => c !== 'Driver' && y); return d > Math.max(...l.map(([, y]) => y)) + 7 ? undefined : l.sort((a, b) => Math.abs(a[1] - d) - Math.abs(b[1] - d))[0][0]; };
@@ -67,17 +67,17 @@
   const reach = () => 1.05 + (['Afternoon or warm', 'Tailwind', 'Firm ground'].includes(s.w) ? .05 : 0);
   const teeClub = o => { const e = endOf(o); return e ? Object.entries(clubs).filter(([, y]) => y && y * reach() <= e).sort((a, b) => b[1] - a[1])[0]?.[0] || '58°' : 'Driver'; };
   function plan(o, own) {
-    const pl = Math.round((o.real || o.yds) + o.up / 3), tee = own && clubs[own.c] ? own.c : o.par === 3 ? 'Driver' : teeClub(o), D = clubs[tee], W = Math.max(clubs['3-wood'], clubs['3-hybrid']), steps = [], out = { pl, steps };
+    const pl = Math.round((o.real || o.yds) + o.up / 3), tee = own && clubs[own.c] ? own.c : o.par === 3 ? 'Driver' : clubs[o.best] ? o.best : teeClub(o), D = clubs[tee], W = Math.max(clubs['3-wood'], clubs['3-hybrid']), steps = [], out = { pl, steps };
     const app = (d, pre) => { if (d < 30) return steps.push(`That should finish near the front of the green. From a tight lie, <b>bump or putt</b> it on.`); const c = pick(d); steps.push(c ? `${pre} about ${d} yards: <b>${c}</b> to the middle of the green.` : `${pre} about ${d} yards, the limit of your <b>3-wood</b>. The front edge is a good result.`); };
     if (o.par === 3) {
       if (own) { steps.push(`<b>${esc(own.c)}</b>, your play. The hole plays about ${pl}.`); out.t = pl <= 165 ? 3 : 4; return out; }
-      const c = pick(pl);
+      const c = clubs[o.best] ? o.best : pick(pl);
       if (c) { steps.push(`Plays ${pl} yards: <b>${c}</b> to the middle, whatever the pin.`); out.t = pl <= 165 ? 3 : 4; }
       else { steps.push(`Plays ${pl}, past your 3-wood. <b>${D >= pl - 10 ? 'Driver' : '3-wood'}</b> at the open side of the front edge.`); steps.push('A chip and two putts is a fine 4.'); out.t = 4; }
       return out;
     }
     const left = pl - D; let r = left;
-    steps.push(own ? `<b>${esc(tee)}</b>, your play.` : tee === 'Driver' ? `<b>Driver</b>, at the side away from trouble.` : `<b>${esc(tee)}</b>, short of ${o.end && !ends[o.id] ? o.end[2] : 'the trouble you marked'}.`);
+    steps.push(own ? `<b>${esc(tee)}</b>, your play.` : tee === 'Driver' ? `<b>Driver</b>, at the side away from trouble.` : tee === o.best ? `<b>${esc(tee)}</b>, into the middle of the fairway.` : `<b>${esc(tee)}</b>, short of ${o.end && !ends[o.id] ? o.end[2] : 'the trouble you marked'}.`);
     if (o.par > 3 && endOf(o) && own && D * reach() > endOf(o)) steps.push(`Careful: trouble starts about ${endOf(o)} yards out, and a good ${esc(tee)} can get there.`);
     if (o.par === 5) { if (left - W >= -5) { r = left - W; steps.push(`<b>3-wood or 3-hybrid</b> if the lie is good. If not, an iron back in play still leaves a short third.`); } }
     else if (left > W) { r = left - W; steps.push(`You can't get home in two ${own ? 'after that' : 'on a normal shot'} (${left} left). <b>3-hybrid</b> down the safe side.`); out.long = true; }
@@ -101,15 +101,15 @@
     $('crs').innerHTML = `<b>${sum(x => x.o.yds).toLocaleString('en-US')} yards, par ${sum(x => x.o.par)}</b>${cr && sl ? `<br>To play to ${goal}: about <b>${f(cr + goal * sl / 113)}</b>.` : ''}${cr && sl && now ? ` To play to your ${now}: about ${f(cr + now * sl / 113)}.` : ''}<br>Par is the plan on ${18 - bog} holes, bogey on ${bog}. ${far ? `${far} of the par 4s ${far > 1 ? 'are' : 'is'} out of reach in two.` : 'Every par 4 is in reach in two.'}`;
     $('crh').innerHTML = all.map((x, i) => `<button data-h="${i + 1}" aria-pressed="${s.h === i + 1}" aria-label="Hole ${i + 1}, plan ${x.p.t > x.o.par ? 'bogey' : 'par'}">${i + 1}<small>${x.p.t > x.o.par ? 'Bogey' : 'Par'}</small></button>`).join('');
     const { o, p } = all[s.h - 1], act = active(o), app = plan(o);
-    $('crn').textContent = `${c ? o.label : s.h + '. ' + o.label}`;
-    $('crd').textContent = `Par ${o.par}, ${o.yds} yards${o.real ? ` on the card, ${o.real} on Arccos` : ''}, stroke index ${(c || ROUTES[s.r]).si?.[s.h - 1] ?? 'not entered'}. ${c ? '' : o.up ? `${o.up > 0 ? 'Up' : 'Down'} ${Math.abs(o.up)} feet, so it plays about ${p.pl}.` : 'Level.'}`;
+    $('crn').textContent = `${c && !c.nines ? o.label : s.h + '. ' + o.label}`;
+    $('crd').textContent = `Par ${o.par}, ${o.yds} yards${o.real ? ` on the card, ${o.real} on Arccos` : ''}, stroke index ${(c || ROUTES[s.r]).si?.[s.h - 1] ?? 'not entered'}. ${o.level ? '' : o.up ? `${o.up > 0 ? 'Up' : 'Down'} ${Math.abs(o.up)} feet, so it plays about ${p.pl}.` : 'Level.'}`;
     $('crp').innerHTML = p.steps.map(x => `<li>${x}</li>`).join('');
     $('crg').textContent = p.t > o.par ? `Target ${p.t}. Bogey is a good score here; the job is no double.` : `Target ${p.t}. A real par chance.`;
     $('crw').textContent = o.note ? o.note + (o.k === 'L' ? '' : ' Check this one yourself.') : ''; $('crw').hidden = !o.note;
     $('cro').innerHTML = act ? `<b>Your play${act.w === 'Any time' ? '' : ' for ' + act.w.toLowerCase()}</b>${act.n ? ': ' + esc(act.n) : ''}. The app would start with ${app.steps[0].replace(/^Plays \d+ yards: /, '').replace(/^Plays \d+, past your 3-wood\. /, '')}` : '';
     $('crl').innerHTML = mine(o).map((x, i) => `<div class="l"><span><b>${esc(x.w)}: ${esc(x.c)}</b>${x === act ? ' (in use)' : ''}${x.n ? `<br><small>${esc(x.n)}</small>` : ''}</span><button data-i="${i}">Delete</button></div>`).join('');
     $('crk').textContent = `For ${o.label} from ${s.t}.`;
-    $('crgr').textContent = greenFor(o.id) ? 'Study this green' : 'Add this green'; $('crgr').onclick = () => greenFor(o.id) ? openGreen(o.id) : (location.hash = 'green', setTimeout(() => $('gfile').scrollIntoView({ block: 'center' }), 60));
+    $('crgr').hidden = window.greenFlat?.(o.id); $('crgr').textContent = greenFor(o.id) ? 'Study this green' : 'Add this green'; $('crgr').onclick = () => greenFor(o.id) ? openGreen(o.id) : (location.hash = 'green', setTimeout(() => $('gfile').scrollIntoView({ block: 'center' }), 60));
     $('crpl').hidden = !window.canPlay?.(o.id); $('crpl').onclick = () => playHole(o.id);
     const en = $('cre'); if (document.activeElement !== en) en.value = endOf(o) || ''; $('crel').hidden = o.par === 3; $('crex').textContent = endOf(o) && !ends[o.id] ? 'This number is an estimate. Replace it with the real one.' : '';
     const cs = Object.keys(START).filter(c => clubs[c]); if ($('crpc').length !== cs.length) $('crpc').innerHTML = cs.map(c => `<option>${c}</option>`).join('');
@@ -118,9 +118,9 @@
   }
   // For the practice round: your clubs, and the first club in your plan from III.
   window.golfClubs = () => clubs; window.courseList = all18; window.courseNow = () => s.c; $('crspd').onclick = () => openSpeed(s.c);
-  const onIII = (id, f) => { const n = NINES[id[0]], i = id.slice(1) - 1, was = s; if (!n) return null; s = { ...s, c: 'NR', t: 'III', r: id[0] + (id[0] === 'O' ? 'L' : id[0] === 'L' ? 'V' : 'O') }; try { return f(at(i + 1)); } finally { s = was; } };
+  const onIII = (id, f) => { if (id.includes(':')) { const [c, h] = id.split(':'), was = s; if (!all18()[c]) return null; s = { ...s, c }; s.t = all18()[c].tee || teesOf()[0]; try { return f(at(+h)); } finally { s = was; } } const n = NINES[id[0]], i = id.slice(1) - 1, was = s; if (!n) return null; s = { ...s, c: 'NR', t: 'III', r: id[0] + (id[0] === 'O' ? 'L' : id[0] === 'L' ? 'V' : 'O') }; try { return f(at(i + 1)); } finally { s = was; } };
   window.holePar = id => onIII(id, o => o.par) || 4;
-  window.holePlan = id => onIII(id, o => active(o)?.c || (o.par === 3 ? null : teeClub(o)));
+  window.holePlan = id => onIII(id, o => active(o)?.c || (clubs[o.best] ? o.best : o.par === 3 ? null : teeClub(o)));
   const save = (id, d) => store.doc('settings/' + id).set(d).catch(() => toast('That did not save'));
   $('crw2').innerHTML = '<option value="">Normal</option>' + WHEN.slice(1).map(w => `<option>${w}</option>`).join('');
   $('crpw').innerHTML = WHEN.map(w => `<option>${w}</option>`).join('');
