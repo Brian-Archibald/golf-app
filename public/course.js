@@ -57,7 +57,7 @@
   // Your own play for a hole and tee: the one for today's conditions, else the any-time one.
   const mine = o => plays[o.id + '|' + s.t] || [], active = o => (s.w && mine(o).find(x => x.w === s.w)) || mine(o).find(x => x.w === 'Any time');
   const at = h => {
-    const c = C(); if (c) return { k: '', i: h - 1, id: c.ids ? c.ids[h - 1] : s.c + ':' + h, label: c.nines ? `${c.nines[(h - 1) / 9 | 0]} ${(h - 1) % 9 + 1}` : `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], real: c.real?.[s.t]?.[h - 1], up: c.up?.[h - 1] ?? 0, level: c.up?.[h - 1] === undefined, end: c.end?.[h], best: c.best?.[s.t]?.[h], note: c.note?.[h]?.(s.t), len: t => c.yds[t]?.[h - 1] };
+    const c = C(); if (c) return { k: '', i: h - 1, id: c.ids ? c.ids[h - 1] : s.c + ':' + h, label: c.nines ? `${c.nines[(h - 1) / 9 | 0]} ${(h - 1) % 9 + 1}` : `Hole ${h}`, par: c.par[h - 1], yds: c.yds[s.t][h - 1], real: c.real?.[s.t]?.[h - 1], up: c.up?.[h - 1] ?? 0, level: c.up?.[h - 1] === undefined, end: c.end?.[h], best: c.best?.[s.t]?.[h], note: c.note?.[h]?.(s.t), lay: c.lay?.[h], len: t => c.yds[t]?.[h - 1] };
     const k = s.r[h > 9 ? 1 : 0], i = (h - 1) % 9, n = NINES[k]; return { k, i, id: k + (i + 1), label: `${n.name} ${i + 1}`, len: t => n[t]?.[i], end: n.end?.[i + 1], par: n.par[i], yds: n[s.t][i], real: n.real?.[s.t]?.[i], up: n.upT?.[s.t]?.[i] ?? n.up[i], note: n.note[i + 1]?.(s.t) }; };
   // The club that goes closest to the distance; the driver is only used off the tee. In simulated tries this beat taking extra club.
   const pick = d => { const l = Object.entries(clubs).filter(([c, y]) => c !== 'Driver' && y); return d > Math.max(...l.map(([, y]) => y)) + 7 ? undefined : l.sort((a, b) => Math.abs(a[1] - d) - Math.abs(b[1] - d))[0][0]; };
@@ -79,8 +79,10 @@
     const left = pl - D; let r = left;
     steps.push(own ? `<b>${esc(tee)}</b>, your play.` : tee === 'Driver' ? `<b>Driver</b>, at the side away from trouble.` : tee === o.best ? `<b>${esc(tee)}</b>, into the middle of the fairway.` : `<b>${esc(tee)}</b>, short of ${o.end && !ends[o.id] ? o.end[2] : 'the trouble you marked'}.`);
     if (o.par > 3 && endOf(o) && own && D * reach() > endOf(o)) steps.push(`Careful: trouble starts about ${endOf(o)} yards out, and a good ${esc(tee)} can get there.`);
-    if (o.par === 5) { if (left - W >= -5) { r = left - W; steps.push(`<b>3-wood or 3-hybrid</b> if the lie is good. If not, an iron back in play still leaves a short third.`); } }
-    else if (left > W) { r = left - W; steps.push(`You can't get home in two ${own ? 'after that' : 'on a normal shot'} (${left} left). <b>3-hybrid</b> down the safe side.`); out.long = true; }
+    const L = o.par === 5 && o.lay && left - W < o.lay && Object.entries(clubs).filter(([c, y]) => c !== 'Driver' && y && y <= left - o.lay).sort((a, b) => b[1] - a[1])[0]; // the longest club that stays short of trouble near the green
+    if (L) { r = left - L[1]; steps.push(`<b>${esc(L[0])}</b>, to lay up short of the fairway bunkers.`); }
+    else if (o.par === 5) { if (left - W >= -5) { r = left - W; steps.push(`<b>3-wood or 3-hybrid</b> if the lie is good. If not, an iron back in play still leaves a short third.`); } }
+    else if (left > W + 10) { r = left - W; steps.push(`You can't get home in two ${own ? 'after that' : 'on a normal shot'} (${left} left). <b>3-hybrid</b> down the safe side.`); out.long = true; }
     app(r, o.par === 5 || out.long ? 'Third shot,' : 'Second shot,');
     out.t = out.long || r > 150 ? o.par + 1 : o.par;
     if (tee === 'Driver' && !own && !endOf(o) && o.par === 4 && r < 80 && pl - clubs['4-hybrid'] <= 125) steps.push(`If the driving area is tight, <b>4-hybrid</b> leaves ${pl - clubs['4-hybrid']}.`);
