@@ -72,9 +72,9 @@
     const app = (d, pre) => { if (d < 30) return steps.push(`That should finish near the front of the green. From a tight lie, <b>bump or putt</b> it on.`); const c = pick(d); steps.push(c ? `${pre} about ${d} yards: <b>${c}</b> to the middle of the green.` : `${pre} about ${d} yards, the limit of your <b>3-wood</b>. The front edge is a good result.`); };
     if (o.par === 3) {
       if (own) { steps.push(`<b>${esc(own.c)}</b>, your play. The hole plays about ${pl}.`); out.t = pl <= 165 ? 3 : 4; return out; }
-      const c = clubs[best] ? best : pick(pl);
+      const c = clubs[best] && best !== 'Driver' ? best : pick(pl);
       if (c) { steps.push(`Plays ${pl} yards: <b>${c}</b> to the middle, whatever the pin.`); out.t = pl <= 165 ? 3 : 4; }
-      else { steps.push(`Plays ${pl}, past your 3-wood. <b>${D >= pl - 10 ? 'Driver' : '3-wood'}</b> at the open side of the front edge.`); steps.push('A chip and two putts is a fine 4.'); out.t = 4; }
+      else { steps.push(`Plays ${pl}, past your 3-wood. <b>${D >= pl - 10 || best === 'Driver' ? 'Driver' : '3-wood'}</b> at the open side of the front edge.`); steps.push('A chip and two putts is a fine 4.'); out.t = 4; }
       return out;
     }
     const left = pl - D; let r = left;
@@ -98,7 +98,7 @@
     if ($('crcs').dataset.k !== opts) { $('crcs').innerHTML = '<option value="NR">North Ranch</option>' + opts; $('crcs').dataset.k = opts; }
     const ts = names.map(t => `<option>${esc(t)}</option>`).join(''); if ($('crt').dataset.k !== ts) { $('crt').innerHTML = ts; $('crt').dataset.k = ts; }
     $('crcs').value = s.c; $('crrl').hidden = !!c; $('crw2').value = s.w; $('crr').value = s.r; $('crt').value = s.t;
-    $('crfn').hidden = !!c; $('crfo').hidden = !c; $('cadel').hidden = !own.some(x => x.id === s.c); $('cadel').textContent = c ? `Delete ${c.name}` : '';
+    $('crfn').hidden = !!c; $('crfo').hidden = !c || !!c.note; $('cadel').hidden = !own.some(x => x.id === s.c); $('cadel').textContent = c ? `Delete ${c.name}` : '';
     const all = Array.from({ length: 18 }, (_, i) => { const o = at(i + 1); return { o, p: plan(o, active(o)) }; }), sum = g => all.reduce((a, x) => a + g(x), 0), [cr, sl] = (c || ROUTES[s.r]).cr[s.t] || [];
     const far = all.filter(x => x.o.par === 4 && x.p.long).length, bog = all.filter(x => x.p.t > x.o.par).length;
     $('crs').innerHTML = `<b>${sum(x => x.o.yds).toLocaleString('en-US')} yards, par ${sum(x => x.o.par)}</b>${cr && sl ? `<br>To play to ${goal}: about <b>${f(cr + goal * sl / 113)}</b>.` : ''}${cr && sl && now ? ` To play to your ${now}: about ${f(cr + now * sl / 113)}.` : ''}<br>Par is the plan on ${18 - bog} holes, bogey on ${bog}. ${far ? `${far} of the par 4s ${far > 1 ? 'are' : 'is'} out of reach in two.` : 'Every par 4 is in reach in two.'}`;
@@ -111,6 +111,7 @@
     $('crp').innerHTML = p.steps.map(x => `<li>${x}</li>`).join('');
     $('crg').textContent = p.t > o.par ? `Target ${p.t}. Bogey is a good score here; the job is no double.` : `Target ${p.t}. A real par chance.`;
     $('crw').textContent = o.note ? o.note + (o.k === 'L' ? '' : ' Check this one yourself.') + (p.b ? ' This tip is for a calm day.' : '') : ''; $('crw').hidden = !o.note;
+    const say = window.saidFor?.(o.id); $('crsaid').hidden = !say; if (say) $('crsaid').innerHTML = `<b>What others say.</b> ${esc(say.text)} <small>From ${say.from.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(', ')}.</small>`;
     $('cro').innerHTML = act ? `<b>Your play${act.w === 'Any time' ? '' : ' for ' + act.w.toLowerCase()}</b>${act.n ? ': ' + esc(act.n) : ''}. The app would start with ${app.steps[0].replace(/^Plays \d+ yards: /, '').replace(/^Plays \d+, past your 3-wood\. /, '')}` : '';
     $('crl').innerHTML = mine(o).map((x, i) => `<div class="l"><span><b>${esc(x.w)}: ${esc(x.c)}</b>${x === act ? ' (in use)' : ''}${x.n ? `<br><small>${esc(x.n)}</small>` : ''}</span><button data-i="${i}">Delete</button></div>`).join('');
     $('crk').textContent = `For ${o.label} from ${s.t}.`;
