@@ -133,6 +133,38 @@
   "18": "The resort: usually downwind in summer. Drive just left of center. The green is a bowl, so take enough club."
  }
 },
+   "sheep-ranch": {
+ "from": [
+  [
+   "Bandon Dunes Resort",
+   "https://www.bandondunesgolf.com/?p=128"
+  ],
+  [
+   "Breaking Eighty",
+   "https://breakingeighty.com/sheep-ranch"
+  ]
+ ],
+ "at": {
+  "1": "The resort: aim left of center and stay off the far right. Breaking Eighty: plenty of room, but a fade finds trouble.",
+  "2": "The resort: usually downwind in summer. Don't cut off too much, and make sure you clear the gorse. Breaking Eighty: wind decides the club. Balls are hard to find in the beach grass.",
+  "3": "The resort: allow for the crosswind and aim straight at the green. Breaking Eighty: you can run it up.",
+  "4": "The resort: the tee shot is blind. Just right of the middle hollows is the line, but too far right leaves a blind second. Breaking Eighty: too far left can leave over 200 yards into the wind.",
+  "5": "The resort: get an exact yardage, because the green is deeper than it looks. Breaking Eighty: the thick grass on the right is the spot to avoid.",
+  "6": "The resort: drive between the two gorse mounds. Be careful with pins on the right.",
+  "7": "The resort: the front of the green is wide, so a mis-hit can still get on.",
+  "8": "The resort: keep the drive between the two trees. Gorse is left and thick rough is right. Breaking Eighty: a short drive leaves a mostly blind second.",
+  "9": "The resort: right-center off the tee, then the middle of the green.",
+  "10": "The resort: the dune hides half the fairway, so there is more room than it looks. The green has several tiers. Breaking Eighty: the trouble is down the left, so miss right.",
+  "11": "The resort: keep the second shot in the center. If you lay up, leave about 120 yards. Breaking Eighty: the narrow way into the green is the test.",
+  "12": "The resort: aim left of the grass bunker. If you can't get home, short right is the place to miss.",
+  "13": "The resort: stay clear of the three small hollows. The far left is the layup. Breaking Eighty: miss short, never long, because gorse is behind.",
+  "14": "The resort: blind, so aim down the left side. Breaking Eighty: never slice it here. Avoid the tall grass left of the green.",
+  "15": "The resort: don't drive at the bluff. Short of the fairway hollow is the safe play. A ridge runs through the middle of the green.",
+  "16": "The resort: the wind decides the club. Two putts is a good result.",
+  "17": "The resort: aim at the tree on the far right of the green.",
+  "18": "The resort: left is the bold line and right is the safe one. The green tilts left to right."
+ }
+},
    "mulholland": {
     "from": [
      ["Mulholland Trails", "https://www.invitedclubs.com/clubs/mulholland-hills-country-club/golf/trails-course"], ["Canyon", "https://www.invitedclubs.com/clubs/braemar-country-club/golf/western-course"], ["Vista", "https://www.invitedclubs.com/clubs/mulholland-hills-country-club/golf/vista-course"]
