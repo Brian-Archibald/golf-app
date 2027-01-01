@@ -101,6 +101,38 @@
      "18": "The resort: keep the second shot left. The green is a bowl that feeds balls to the middle. Breaking Eighty: be careful on the approach, since bunkers surround the green."
     }
    },
+   "old-macdonald": {
+ "from": [
+  [
+   "Bandon Dunes Resort",
+   "https://bandondunesgolf.com/?p=2317"
+  ],
+  [
+   "Breaking Eighty",
+   "https://breakingeighty.com/old-macdonald"
+  ]
+ ],
+ "at": {
+  "1": "The resort: it has two raised sections, so let the pin pick your side of the fairway. Take more club into a north wind. Breaking Eighty: short and wide open.",
+  "2": "The resort: wind and pin position decide the club.",
+  "3": "The resort: the tee shot is blind over a dune. Driver can aim near the old cedar. A hybrid or iron also leaves a short approach. Breaking Eighty: you don't need to favor the left as much as you would think.",
+  "4": "The resort: carry the ridge, and there is more room on the left than it looks. Short or right leaves a long blind second.",
+  "5": "The resort: when in doubt, play to the center of the big green.",
+  "6": "The resort: the cross bunker is about 100 yards out. Come into the green from the left.",
+  "7": "The resort: the second shot is the hard one. Take enough club for the climb and the wind.",
+  "8": "The resort: for a back pin, land it low and short of the dip and let it run through. Two putts is good here.",
+  "9": "The resort: bunkers and gorse are on the inside of the right bend. Playing safe leaves a longer approach.",
+  "10": "The resort: carry the middle bunkers or go down the right. The green is smaller than it looks.",
+  "11": "The resort: down the right is the best angle. From the middle or left you have to deal with the deep bunker. Breaking Eighty: the green is shallow and very hard to hold in wind.",
+  "12": "The resort: land it front right and let it run to the back left. Breaking Eighty: the slope makes the green hard to hold.",
+  "13": "The resort: get past the right-center bunker for a full shot in. The green slopes left to right.",
+  "14": "The resort: the wide right side is the best angle to a back left pin. Breaking Eighty: plenty of room to miss right.",
+  "15": "The resort: aim left-center off the tee, and take extra club because the green has tiers.",
+  "16": "The resort: a long drive down the right lets you see the green. From the middle or left it is blind. Ring the bell when you finish.",
+  "17": "The resort: the safe play is left of the middle bunkers. The short left bunker catches timid shots.",
+  "18": "The resort: usually downwind in summer. Drive just left of center. The green is a bowl, so take enough club."
+ }
+},
    "mulholland": {
     "from": [
      ["Mulholland Trails", "https://www.invitedclubs.com/clubs/mulholland-hills-country-club/golf/trails-course"], ["Canyon", "https://www.invitedclubs.com/clubs/braemar-country-club/golf/western-course"], ["Vista", "https://www.invitedclubs.com/clubs/mulholland-hills-country-club/golf/vista-course"]
